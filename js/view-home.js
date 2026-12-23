@@ -26,11 +26,18 @@
 
   /* ---------- ホームの部品 ---------- */
   // 小さな切りかえの1つ。note は、名前の下の小さな字
-  const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" aria-pressed="${on}"${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${o.note}</small>` : ''}</button>`;
+  const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" ${o.lock ? 'data-lock aria-haspopup="dialog"' : `aria-pressed="${on}"`}${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${U.phrase(o.note)}</small>` : ''}</button>`;
+  // lock: いまの「習った範囲」では使えない内容。うすく見せるが、押せる（押すと、使えるようにする方法が出る）
   function courseTab(c, st, now, way) {
-    const open = C.isOpen(c, st.scope), off = !open || !C.pool(c, st.scope).length;
-    return tab('course', c.id, c.name, c === now, { off, star: !off && way.pickup === c.id, note: !open ? `${esc(T.SCOPES.find(s => s.id === c.minScope).tab)}を習ったら` : off ? 'まだありません' : '' });
+    const lock = !C.isOpen(c, st.scope), off = !lock && !C.pool(c, st.scope).length;
+    return tab('course', c.id, c.name, c === now, { lock, off, star: !lock && !off && way.pickup === c.id, note: lock ? '習った範囲を|変えると使えます' : off ? 'まだありません' : '' });
   }
+  async function unlock(c) {
+    const ok = T.SCOPES.filter(s => C.isOpen(c, s.id)).map(s => `「${s.tab}」`).join('か');
+    if (!await PN.app.ask(`${c.name}は、「習った範囲」を${ok}にすると使えます。\n合同のクリアとは関係ありません。`, { title: `${c.name}を使うには`, okLabel: '習った範囲を変える', cancelLabel: 'やめる' })) return;
+    menu = true; PN.app.render(); toStart('scope-' + c.minScope);
+  }
+  const toStart = fid => { if (root.document) U.focus(root.document.getElementById('app'), fid); };
   const link = (act, v, ic, name) => `<button type="button" class="btn" data-act="${act}"${v ? ` data-v="${v}"` : ''} data-fid="entry-${ic}">${U.icon(ic, 20)}${name}</button>`;
   function scopeMenu(st) {
     const s = T.SCOPES.find(x => x.id === st.scope);
@@ -88,7 +95,7 @@
     const fams = [{ id: 'all', text: 'すべて' }, { id: 'cong', text: '合同' }, { id: 'sim', text: '相似' }];
     const uses = PN.dictData.filter(d => all.some(P => M.usesItem(P, d.id)));
     const way = C.way(st.way);
-    return `<div class="page list-page">${U.topbar('問題をえらぶ', `<span class="count">${way ? `「${esc(way.name)}」で始まります　` : ''}${all.length}問中 ${l.length}問を表示</span>`, { act: 'back', text: 'もどる' })}
+    return `<div class="page list-page">${U.topbar('問題をえらぶ', `<span class="count">${way ? `「${esc(way.name)}」で始まります　` : ''}${all.length}問中 ${l.length}問を表示</span>${U.guideBtn()}`, { act: 'back', text: 'もどる' })}
       <div class="filters">${U.seg('f-family', fams, f.family, '種類')}<div class="starf" role="group" aria-label="難しさ">${[1, 2, 3].map(n => `<button type="button" class="chip-b" data-act="f-star" data-v="${n}" data-fid="f-star-${n}" aria-pressed="${f.star.includes(n)}">${f.star.includes(n) ? U.icon('check', 14) : ''}★${n}</button>`).join('')}</div>
         <label class="sel">使う定理 <select data-change="f-use" data-fid="f-use"><option value="">すべて</option>${uses.map(d => `<option value="${d.id}"${f.use === d.id ? ' selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
         <label class="sel">状態 <select data-change="f-status" data-fid="f-status"><option value="">すべて</option>${T.STATUS.map((s, i) => `<option value="${i}"${f.status === String(i) ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>
@@ -98,12 +105,12 @@
 
   function act(name, el) {
     const v = el && el.dataset.v, app = PN.app, st = app.state;
-    const toStart = fid => { if (root.document) U.focus(root.document.getElementById('app'), fid); };
     if (name === 'scope') { st.scope = v; menu = false; app.save(); app.render(); toStart('start'); return true; }
     if (name === 'scope-open') { menu = !menu; app.render(); if (menu) toStart('scope-' + st.scope); return true; }
     if (name === 'scope-close') { if (menu) { menu = false; app.render(); toStart('scope-open'); } return true; }
     if (name === 'way') { st.way = v; st.current = null; app.save(); app.render(); return true; }
     if (name === 'course' && v === 'pick') { st.way = C.nowWay(st).id; app.save(); app.go('#/list'); return true; }
+    if (name === 'course' && !C.isOpen(C.course(v), st.scope)) { unlock(C.course(v)); return true; }
     if (name === 'course') { st.course = v; st.current = null; app.save(); app.render(); return true; }
     if (name === 'start') {
       const c = C.nowCourse(st);

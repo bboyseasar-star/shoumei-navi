@@ -49,7 +49,9 @@
       `<button type="button" data-act="${act}" data-v="${i.id}" data-fid="${act}-${i.id}" aria-pressed="${i.id === now}">${i.id === now && i.check ? icon('check', 14) : ''}${esc(i.text)}</button>`).join('')}</div>`;
   }
   const topbar = (title, right, back) => `<header class="top">${back ? `<button type="button" class="btn back" data-act="${back.act}" data-fid="back">${icon('back', 18)}${esc(back.text)}</button>` : ''}<h1>${esc(title)}</h1><div class="top-r">${right || ''}</div></header>`;
-  const kindTag = (kind, full) => { const k = T.DICT_KINDS[kind]; return `<span class="kind k-${kind}">${icon(k.icon, 16)}${full ? k.name : k.short}</span>`; };
+  // 「証明のつくり」の入口。いまの画面の上に、板で開く
+  const guideBtn = () => btn('guide-open', icon('parts', 18) + '証明のつくり', 'aria-haspopup="dialog"');
+  const kindTag =(kind, full) => { const k = T.DICT_KINDS[kind]; return `<span class="kind k-${kind}">${icon(k.icon, 16)}${full ? k.name : k.short}</span>`; };
   const stars = n => `<span class="stars" role="img" aria-label="難しさ${n}">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span>`;
 
   // 中身が変わったときだけ書きかえ、focus を同じ部品へ戻す
@@ -77,5 +79,5 @@
   // 「|」で区切った文を、区切りの所だけで折り返す（言葉の途中で折れないように）
   const phrase = s => s.split('|').map(x => `<span class="nb">${esc(x)}</span>`).join('<wbr>');
 
-  PN.ui = { esc, icon, iconAt, statusIcon, btn, iconBtn, seg, topbar, kindTag, stars, setHTML, focus, reduced, nowrap, phrase };
+  PN.ui = { esc, icon, iconAt, statusIcon, btn, iconBtn, seg, topbar, guideBtn, kindTag, stars, setHTML, focus, reduced, nowrap, phrase };
 })(typeof window !== 'undefined' ? window : globalThis);

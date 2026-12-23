@@ -25,34 +25,38 @@
   function begin(mode, gateDone, begun) {
     root.clearTimeout(V.timer);
     V.S = F.start(V.P, { mode, gate: !!(V.course && V.course.gate), gateDone, auto: !V.way || V.way.autoHint });
-    Object.assign(V, { begun, lock: false, open: false, pick: null, note: null, hint: null, fig: 'orig', tri: 'both', glow: [], fresh: 0, news: [], enter: false, hot: null, done: null, hintPlan: null });
+    Object.assign(V, { begun, moved: false, lock: false, open: false, pick: null, note: null, hint: null, fig: 'orig', tri: 'both', glow: [], fresh: 0, news: [], enter: false, hot: null, done: null, hintPlan: null });
   }
   const render = () => (V.done ? donePage() : `<div class="page prob"><div id="r-top"></div><div id="r-steps"></div>
     <div class="prob-b"><div class="left"><section class="card cond" id="r-cond" aria-label="問題"></section><section class="card figc" id="r-fig" aria-label="図"></section></div>
-    <section class="card right" aria-label="証明"><div class="paper" id="r-proof"></div><div class="foot" id="r-foot"></div></section></div><p class="sr" id="r-live" aria-live="polite"></p></div>`);
+    <section class="card right" aria-label="証明"><div class="paper" id="r-proof"></div></section></div><p class="sr" id="r-live" aria-live="polite"></p></div>`);
   function mount() {
     if (V.done) { root.requestAnimationFrame(() => { const r = $('.road'); if (r) r.classList.add('go'); }); return; }
     draw();
     const p = $('#r-proof'); p.addEventListener('scroll', () => p.classList.toggle('cut', p.scrollTop > 4), { passive: true });
+    toNext() || U.focus(p, 'begin'); // 開いたら、Enter だけでも進める
   }
+  // いま押す所（つぎの行・できあがり・穴）へ、フォーカスを移す
+  const toNext = () => ['next', 'finish', 'hole'].some(id => U.focus($('#r-proof'), id));
   function draw() {
     U.setHTML($('#r-top'), topHtml()); U.setHTML($('#r-steps'), stepsHtml()); U.setHTML($('#r-cond'), condHtml());
     if (U.setHTML($('#r-fig'), figHtml())) X.stop();
-    U.setHTML($('#r-foot'), footHtml());
     if (U.setHTML($('#r-proof'), proofHtml())) reveal();
   }
   const say = t => { $('#r-live').textContent = t; };
   // いまの行（光らせた行があれば、その行）が見えるように、証明欄だけを送る。縦に積む画面では、画面ごと送る
   function reveal() {
-    const p = $('#r-proof'), el = V.begun && p.querySelector(V.hot ? '.row.hot' : '.work'); if (!el) return;
-    const behavior = U.reduced() ? 'auto' : 'smooth', near = (a, b, top, view) => Math.min(Math.max(0, b + 12 - top - view), a - 8 - top);
+    const p = $('#r-proof'), el = p.querySelector(V.hot ? '.row.hot' : '.work'); if (!el) return;
+    // 全部が入らないときは、いまの行の始めをそろえる。ただし、次へ進むボタンは、いつも見えるようにする
+    const go = !V.hot && el.querySelector('.go-b'), below = go ? el.getBoundingClientRect().bottom - go.getBoundingClientRect().bottom : Infinity;
+    const behavior = U.reduced() ? 'auto' : 'smooth', near = (a, b, top, view) => Math.max(Math.min(Math.max(0, b + 12 - top - view), a - 8 - top), b - below + 12 - top - view);
     if (root.getComputedStyle(p).overflowY !== 'visible') {
       const by = near(el.offsetTop, el.offsetTop + el.offsetHeight, p.scrollTop, p.clientHeight);
       if (by) p.scrollTo({ top: p.scrollTop + by, behavior });
       p.classList.toggle('cut', p.scrollTop > 4);
     } else {
-      const f = $('#r-fig'), foot = $('#r-foot').offsetHeight, head = root.getComputedStyle(f).position === 'sticky' ? f.offsetHeight : 0, r = el.getBoundingClientRect();
-      const by = near(r.top, r.bottom, head, root.innerHeight - head - foot);
+      const f = $('#r-fig'), head = root.getComputedStyle(f).position === 'sticky' ? f.offsetHeight : 0, r = el.getBoundingClientRect();
+      const by = near(r.top, r.bottom, head, root.innerHeight - head);
       if (by) root.scrollBy({ top: by, behavior });
     }
   }
@@ -62,7 +66,7 @@
     const { P, S } = V, h = F.header(P, S, V.course, V.no);
     const modes = U.seg('mode', [{ id: 'watch', text: '見る' }, { id: 'select', text: 'えらぶ' }], S.mode, '進め方', 'mode');
     const tip = V.tip ? '<div class="tip" role="note"><b>見る</b> 証明を1行ずつ見ます<br><b>えらぶ</b> 自分でえらんで進めます</div>' : '';
-    return U.topbar(h.title, `<div class="mode-w">${modes}${tip}</div>${U.btn('dict', U.icon('book', 18) + '辞書')}`, { act: 'back', text: 'もどる' });
+    return U.topbar(h.title, `<div class="mode-w">${modes}${tip}</div>${U.guideBtn()}${U.btn('dict', U.icon('book', 18) + '辞書')}`, { act: 'back', text: 'もどる' });
   }
   function stepsHtml() {
     const s = F.stage(V.P, V.S);
@@ -174,31 +178,33 @@
   // いまの行のまとまり: 文 → 一言 → 選択肢 → ヒント
   function nowHtml() {
     const { P, S } = V, cls = `work${V.enter ? ' in' : ''}`;
-    if (!V.begun) return `<div class="${cls} start"><p>図を見ながら、証明を1行ずつ作っていこう。</p><button type="button" class="btn primary" data-act="begin" data-fid="begin">証明をはじめる</button></div>`;
+    if (!V.begun) return `<div class="${cls} start"><p>図を見ながら、証明を1行ずつ作っていこう。</p><div class="go-row">${goBtn('begin', '証明をはじめる', true)}</div></div>`;
     const h = F.holes(P, S);
     if (!h) return S.phase === 'review' ? reviewHtml(cls) : tellHtml(cls);
     const hintable = S.mode === 'select' && S.phase !== 'review', n = F.hintLevel(P, S), loud = n < 4 && F.missCount(P, S) >= 3;
     const hint = hintable ? `<button type="button" class="btn hint-b${loud ? ' loud' : ''}" data-act="hint" data-fid="hint"${n === 4 ? ' disabled' : ''}>${U.icon('bulb', 18)}${loud ? 'ヒントを見る' : 'ヒント'}<span class="dots" role="img" aria-label="4段階のうち${n}段階まで使用">${[1, 2, 3, 4].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span></button>` : '';
     const lead = h.q.redo || /^predict:/.test(h.q.qid) ? `<p class="lead-q">${nb(h.q.text)}</p>`
       : S.phase === 'eq' && S.more ? `<div class="more-r"><p class="lead-q">足りない根拠を、1つたそう</p>${U.btn('to-cond', '条件の行にもどる')}</div>` : '';
-    return `<div class="${cls}">${lead}<div class="work-r"><div class="sent">${sentence(h)}</div>${hint}</div>${noteHtml()}${V.open && h.at ? listHtml(h) : ''}${V.hint ? hintHtml() : ''}</div>`;
+    return `<div class="${cls}">${lead}<div class="work-r"><div class="sent">${sentence(h)}</div>${hint}</div>${noteHtml()}${V.open && h.at ? listHtml(h) : ''}${V.hint ? hintHtml() : ''}${goHtml()}</div>`;
   }
   // 「見る」の説明
   function tellHtml(cls) {
     const t = F.watchText(V.P, V.S);
-    return `<div class="${cls} tell"><p class="w-main">${nb(t.main)}</p>${t.why ? `<p class="w-why">${nb(t.why)}</p>` : ''}</div>`;
+    return `<div class="${cls} tell"><p class="w-main">${nb(t.main)}</p>${t.why ? `<p class="w-why">${nb(t.why)}</p>` : ''}${goHtml()}</div>`;
   }
   function reviewHtml(cls) {
     const { P, S } = V, items = M.itemsOf(P, S.planId, S.routeId), un = F.unusedRows(P, S), plan = M.planOf(P, S.planId);
-    return `<div class="${cls} tell"><p class="w-main">${S.mode === 'watch' ? '証明ができあがりました。' : '証明がつながりました。'}はじめから読んでみよう。</p><p>使った根拠を押すと、証明の行と図の印が光ります。</p><div class="chips">${items.map(id => `<button type="button" class="btn" data-act="item" data-v="${id}" data-fid="item-${id}">${U.icon(T.DICT_KINDS[M.dict(id).kind].icon, 16)}${esc(M.dict(id).label)}</button>`).join('')}</div>${un.length ? `<p class="un">使わなかった根拠: ${un.map(id => nb(M.factText(M.stepOf(plan, id).fact, S.swap))).join('、')}（正しいけれど、この条件には必要ありませんでした）</p>` : ''}</div>`;
+    return `<div class="${cls} tell"><p class="w-main">${S.mode === 'watch' ? '証明ができあがりました。' : '証明がつながりました。'}はじめから読んでみよう。</p>${goHtml()}<p>使った根拠を押すと、証明の行と図の印が光ります。</p><div class="chips">${items.map(id => `<button type="button" class="btn" data-act="item" data-v="${id}" data-fid="item-${id}">${U.icon(T.DICT_KINDS[M.dict(id).kind].icon, 16)}${esc(M.dict(id).label)}</button>`).join('')}</div>${un.length ? `<p class="un">使わなかった根拠: ${un.map(id => nb(M.factText(M.stepOf(plan, id).fact, S.swap))).join('、')}（正しいけれど、この条件には必要ありませんでした）</p>` : ''}</div>`;
   }
-  // 証明欄の下に、いつも見えるボタン。「見る」の進む・もどると、「完成」だけ
-  function footHtml() {
-    const { P, S } = V, watch = S.mode === 'watch', q = F.question(P, S);
-    if (!watch) return S.phase === 'review' && !q ? '<button type="button" class="btn primary" data-act="finish" data-fid="finish">完成</button>' : '';
-    const wait = q && !q.answered;
-    return `${U.btn('prev', U.icon('back', 18) + '前の行', S.line || S.predicting ? '' : 'disabled')}${S.phase === 'review' ? '<button type="button" class="btn primary" data-act="finish" data-fid="finish">完成</button>'
-      : `<button type="button" class="btn primary" data-act="next" data-fid="next"${wait ? ' disabled' : ''}>${q ? '続きを見る' : '次の1行を見る'}</button>`}`;
+  // 次へ進むボタン。いつも、いま出ている最後の行のすぐ下（いまの行のまとまりの中）に1つだけ。hey は、最初の画面だけの小さな動き
+  const goBtn = (act, text, hey) => `<button type="button" class="btn primary go-b${hey ? ' hey' : ''}" data-act="${act}" data-fid="${act}">${text}</button>`;
+  // 「見る」の進む・もどると、「完成」。予想の問いの間は、選択肢が代わりになるので、進むボタンは出さない
+  function goHtml() {
+    const { P, S } = V, watch = S.mode === 'watch', q = F.question(P, S), end = S.phase === 'review' && !q;
+    if (!watch) return end ? `<div class="go-row">${goBtn('finish', '完成')}</div>` : '';
+    const main = end ? goBtn('finish', 'できあがりを見て、次へ') : q && !q.answered ? '' : goBtn('next', (q ? '続きを見る' : '次の1行を見る') + U.icon('down', 20), !V.moved && !S.line && !S.predicting);
+    const prev = S.line || S.predicting ? U.btn('prev', U.icon('back', 16) + '前の行', '', 'go-prev') : '';
+    return main || prev ? `<div class="go-row">${main}${prev}</div>` : '';
   }
 
   /* ---------- 証明欄 ---------- */
@@ -287,13 +293,13 @@
     if (V.lock || !V.open) return;
     const r = F.fill(P, S, id); if (!r.verdict) return;
     V.S = r.S; hold();
-    if (S.predicting) { Object.assign(V, { open: false, pick: id, note: r.verdict, enter: false, news: [], fresh: 0 }); say(r.verdict.say); draw(); U.focus($('#r-foot'), 'next'); return; }
+    if (S.predicting) { Object.assign(V, { open: false, pick: id, note: r.verdict, enter: false, news: [], fresh: 0 }); say(r.verdict.say); draw(); toNext(); return; }
     if (r.verdict.kind === 'ok') {
       settled(S);
       V.open = !r.row; // 同じ行に続きの穴があるときは、そのまま一覧を開く
       say(r.verdict.say); draw();
       const o = V.open && $('#r-proof .tile[tabindex="0"]');
-      if (!U.focus($('#r-proof'), o ? o.dataset.fid : 'hole')) U.focus($('#r-foot'), 'finish') || U.focus($('#r-foot'), 'next');
+      if (!o || !U.focus($('#r-proof'), o.dataset.fid)) toNext();
       return;
     }
     Object.assign(V, { note: r.verdict, enter: false, news: [], fresh: 0 });
@@ -306,13 +312,16 @@
   function step(fn) { // 「見る」を1つ進める・戻す
     const before = V.S, S = fn(V.P, before);
     if (S === before) return;
-    V.S = S; settled(before); draw();
-    const t = F.question(V.P, S) ? null : F.watchText(V.P, S); say(t ? t.main : F.question(V.P, S).text);
-    if (t) U.focus($('#r-foot'), S.phase === 'review' ? 'finish' : fn === F.prevLine && (S.line || S.predicting) ? 'prev' : 'next'); else U.focus($('#r-proof'), 'hole');
+    const q = F.question(V.P, S), h = q && F.holes(V.P, S);
+    V.S = S; settled(before); V.moved = true;
+    if (h && h.at) { V.open = true; hold(); } // 予想の問いは、選択肢を開いて出す
+    draw(); say(q ? q.text : F.watchText(V.P, S).main);
+    const p = $('#r-proof'), o = V.open && p.querySelector('.tile[tabindex="0"]');
+    if (o) U.focus(p, o.dataset.fid); else if (fn !== F.prevLine || !U.focus(p, 'prev')) toNext();
   }
   function jump(S) { // ボタンで進む（根拠をたす・答えを見て進む）
     const before = V.S; if (V.lock || S === before) return;
-    V.S = S; settled(before); draw(); U.focus($('#r-proof'), 'hole') || U.focus($('#r-foot'), 'finish');
+    V.S = S; settled(before); draw(); toNext();
   }
   function glowRow(keys) {
     const plan = M.planOf(V.P, V.S.planId), els = [];
@@ -395,7 +404,7 @@
     const hn = n => (n ? 'ヒント' + n : 'ヒントなし');
     const grow = watch ? '' : d.prev === null || d.prev === undefined ? `<p>今回は${r.maxHint ? `ヒント${r.maxHint}まで使いました` : 'ヒントなしで進めました'}</p>` : r.maxHint > d.prev ? `<p>今回はヒント${r.maxHint}まで使いました</p>` : `<p class="grow">前回 ${hn(d.prev)} → 今回 ${hn(r.maxHint)}</p>`;
     const un = r.unusedRows.length ? `<p class="un">使わなかった根拠: ${r.unusedRows.map(id => nb(M.factText(M.stepOf(plan, id).fact, S.swap))).join('、')}</p>` : '';
-    return `<div class="page done-page">${U.topbar('できあがった証明', `<span class="count">${P.id} ${esc(P.title)}</span>`, { act: 'home', text: 'ホームへ' })}
+    return `<div class="page done-page">${U.topbar('できあがった証明', `<span class="count">${P.id} ${esc(P.title)}</span>${U.guideBtn()}`, { act: 'home', text: 'ホームへ' })}
       <div class="done-b"><section class="card road${U.reduced() ? ' still' : ''}" aria-label="${stateText}"><b class="tagc given">仮定</b><div class="track"><i class="fill"></i>${nos.map((n, i) => `<span class="no ${PN.fig.evClass(n)}" style="left:${(i + 1) * 100 / (nos.length + 1)}%;--d:${Math.round((i + 1) * 900 / (nos.length + 1))}ms"><i>${n}</i></span>`).join('')}<span class="end"><em>？</em>${U.icon('check', 18)}</span></div><b class="tagc goal">結論</b><h2 class="road-t" tabindex="-1" data-fid="done-title">${stateText}</h2></section>
       ${d.cleared ? `<p class="reach">${U.icon('check', 18)}${d.cleared}コースの目安に届きました</p>` : ''}
       <div class="done-g"><section class="card d-fig"><div class="figbox">${fig}</div>${cap ? `<div class="fig-f"><small>${cap}</small></div>` : ''}</section><section class="card paper d-proof" aria-label="完成した証明"><div class="rows">${lines.map(l => rowHtml(l, S, false)).join('')}</div></section>

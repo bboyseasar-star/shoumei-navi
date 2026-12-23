@@ -10,7 +10,9 @@
   const D = PN.guideData;
   const STAGE = 10, PROOFS = 60, MARU = '①②③④⑤⑥⑦⑧⑨'; // メーター: 舞台で10、証拠が全部で60、決まりに当てはまると100
 
-  const P = () => M.problem(D.pid), plan = () => P().plans[0];
+  let pid = D.pid; // いまの見本
+  const solving = () => { const v = PN.problem && PN.problem._view(); return !!v && !v.done && v.P.id === D.pid; }; // 見本の問題を解いている途中か
+  const P = () => M.problem(pid), plan = () => P().plans[0];
   const need = () => M.closure(plan(), plan().routes[0]);
   const part = id => D.parts.find(p => p.id === id);
   const lines = () => M.proofLines(P(), plan().id, plan().routes[0].id);
@@ -27,7 +29,7 @@
   let S = null, G = null, layout = null;
   // step: 積んだ段の数  out: ぬいた証拠  lit: 光らせている段  news: いま動かす所（描いたら消す）  from: メーターの前の値
   const fresh = ex => ({ ex, step: 0, out: [], lit: null, news: null, from: 0, msg: D.start });
-  function reset() { S = fresh(D.examples[0].id); G = { ex: D.examples[0].id, sets: {} }; }
+  function reset() { pid = solving() ? D.spare : D.pid; layout = null; S =fresh(D.examples[0].id); G = { ex: D.examples[0].id, sets: {} }; }
   const example = id => D.examples.find(x => x.id === id);
   const full = () => S.step === rows().length;
   const ruled = () => S.step > need().length + 1 && !S.out.length; // 決まりに当てはまっているか
@@ -67,7 +69,7 @@
     const text = side === 'math' ? row.lines.map(PN.problem.lineHtml).join('') : `<p>${esc(p === 'proof' ? x.proof[row.i] : x[p])}</p>`;
     // 結論の下の1行。ふだんの話の札は、出さないときも場所を取っておく（ぬいたときに、段の高さが変わらないように）
     const plus = p === 'rule' ? `<small class="g-sure">${U.icon('check', 14)}${esc(side === 'math' ? D.sure : D.fit)}</small>`
-      : p !== 'goal' ? '' : side === 'math' ? `<small class="g-note">${esc(D.goalNote)}</small>` : `<small class="g-weak"${down ? '' : ' aria-hidden="true"'}>${esc(D.weak)}</small>`;
+      : p !== 'goal' ? '' : side === 'math' ? `<small class="g-note">${esc(D.goalNote[P().conclusion.kind])}</small>` : `<small class="g-weak"${down ? '' : ' aria-hidden="true"'}>${esc(D.weak)}</small>`;
     if (!built) return `<div class="g-cell g-${side} wait" aria-hidden="true"><div class="g-t">${text}${plus}</div></div>`;
     // 数学の側は、はっきり止まる。ふだんの話の側は、結論がうすくなって残る
     const over = isOut ? `${MARU[row.i]}をぬいた（押すと、もどる）` : !down || p === 'goal' && side === 'talk' ? '' : p === 'goal' ? D.verdict[0] : side === 'math' ? `「${condText()}」とは、まだ言えない。` : D.unfit;
@@ -147,7 +149,7 @@
   // over: 問題の途中の板の中（ほかの画面へ行くボタンを出さない）
   function body(over) {
     S.from = meter();
-    return `<div class="guide-in${over ? ' over' : ''}"><p class="g-lead">${esc(D.lead)}</p><p class="sr g-live" role="status"></p><section class="g-main" aria-label="2つの話を組み立てる">${mainHtml()}</section><p class="g-words">${esc(D.words)}</p>
+    return `<div class="guide-in${over ? ' over' : ''}"><p class="g-lead">${esc(D.lead)}${pid === D.pid ? '' : `<br><b>${esc(D.spareNote)}</b>`}</p><p class="sr g-live" role="status"></p><section class="g-main" aria-label="2つの話を組み立てる">${mainHtml()}</section><p class="g-words">${esc(D.words)}</p>
       <section class="card g-diff"><h2>${esc(D.diffTitle)}</h2><dl>${D.diff.map(d => `<div><dt>${esc(d.name)}</dt>${d.texts.map(t => `<dd>${esc(t)}</dd>`).join('')}</div>`).join('')}</dl></section>
       <section class="card g-game" aria-label="${esc(D.game.title)}">${gameHtml()}</section>
       ${over ? '' : `<section class="g-end"><p>${esc(D.end)}</p><div class="chips"><button type="button" class="btn primary" data-act="go" data-v="#/q/${D.pid}" data-fid="guide-try">この証明を作ってみる</button>${U.btn('home', 'ホームへ')}</div></section>`}</div>`;

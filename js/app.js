@@ -135,6 +135,7 @@
       if (list[to]) { list.forEach((x, k) => { x.tabIndex = k === to ? 0 : -1; }); list[to].focus(); }
       return;
     }
+    if (e.repeat && e.key === 'Enter' && t.closest && t.closest('.go-b')) { e.preventDefault(); return; } // 押したままで、証明が次々に進まないように
     if (e.key === 'Escape' && !PN.dict.isOpen()) { // 相関図でえらんだ札・ホームの「習った範囲」を閉じる
       if (parse(cur).name === 'map') PN.map.act('map-clear'); else if (parse(cur).name === 'home') PN.home.act('scope-close', t);
       return;

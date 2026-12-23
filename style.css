@@ -122,7 +122,7 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 .hts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;padding:4px;border-radius:var(--r-main);background:var(--primary-soft)}
 .ht{position:relative;display:grid;align-content:center;justify-items:center;min-height:46px;padding:2px 4px;border:0;border-radius:var(--r-btn);background:none;color:var(--primary-deep);font-size:16px;line-height:20px;transition:background var(--t-base)}
 .ht[aria-pressed=true]{background:var(--primary);color:#fff}.ht:hover:not(:disabled):not([aria-pressed=true]){background:var(--paper)}
-.ht small{font-size:13px;line-height:17px}.ht:disabled{color:var(--muted)}.ht:disabled b{opacity:.75}
+.ht small{font-size:13px;line-height:17px}.ht:disabled,.ht[data-lock]{color:var(--muted)}.ht:disabled b,.ht[data-lock] b{opacity:.75}
 /* おすすめの印。切りかえの上のふちに重ねる */
 .rcm{position:absolute;top:-14px;left:50%;transform:translateX(-50%);height:18px;padding:0 8px;border-radius:9px;background:var(--accent);color:var(--ink);font-size:12px;line-height:18px;font-weight:700;font-style:normal;white-space:nowrap}
 .way-d{min-height:44px;margin:8px 0 22px;font-size:15px;line-height:22px;text-align:center}
@@ -198,9 +198,12 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 
 /* 証明欄。ここだけが、中で送られる */
 .right{gap:0;overflow:hidden}
-.foot{flex:none;display:flex;justify-content:space-between;gap:12px;padding:8px 16px;border-top:1px solid var(--line);background:var(--sub)}
-.foot:empty{display:none}
-.foot .primary{min-width:200px;margin-left:auto}
+/* 次へ進むボタン。いま出ている最後の行のすぐ下。hey は、最初の画面だけ、2回だけの小さな動き */
+.go-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:2px 0}
+.btn.go-b{min-width:260px;min-height:50px;font-size:18px;box-shadow:var(--sh-up)}
+.btn.go-b.hey{box-shadow:0 0 0 4px var(--accent);animation:hey .7s .5s ease-in-out 2}
+.go-prev{font-size:14px;padding:0 10px;gap:2px;border-color:var(--primary-line)}
+@keyframes hey{50%{transform:translateY(5px);box-shadow:0 0 0 8px var(--accent)}}
 .plans{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px;color:var(--muted);font-size:15px;line-height:26px}
 .plans b{color:var(--ink)}.plans:last-child{border:0}
 .pf-h{font-size:13px;line-height:20px;font-weight:700;color:var(--muted)}
@@ -520,7 +523,7 @@ button.hole:hover{background:var(--primary-soft)}
   .hero-go{padding:14px 16px 12px}.hero .goal-row{margin:10px 0 24px}.way-d{margin:6px 0 16px}
   .pcard{height:108px}.pgrid{gap:10px}.plist{padding-bottom:12px}
   .cond{padding:8px 12px 2px}.stmt{font-size:15px;line-height:23px}
-  .road{height:56px}.scope-card{height:164px}.foot{padding:6px 16px}
+  .road{height:56px}.scope-card{height:164px}.btn.go-b{min-height:46px}
   .work{gap:6px;padding-top:6px;padding-bottom:6px}.opts{gap:6px}.note{padding:4px 10px;font-size:14px;line-height:20px}.hint{padding-top:6px;padding-bottom:6px;font-size:14px;line-height:21px}
   .tile{line-height:18px;padding-top:1px;padding-bottom:1px}
 }
@@ -542,8 +545,7 @@ button.hole:hover{background:var(--primary-soft)}
   .prob-b{display:flex;flex-direction:column;padding:8px 12px 12px}.left{display:contents}
   .figc{height:min(46vh,360px);flex:none}
   .right{flex:none;overflow:visible}.right .paper{overflow:visible;min-height:120px}
-  .foot{position:sticky;bottom:0;z-index:6;border-radius:0 0 var(--r-card) var(--r-card)}.foot .primary{min-width:150px}
-  .done-g{display:flex;flex-direction:column}.d-proof{order:1}.d-fig{order:2;height:300px}.d-side{order:3}.d-next{height:auto;flex-wrap:wrap;padding:12px}.d-next .lead{flex-basis:100%}
+  .done-g{display:flex;flex-direction:column;flex:none}.done-g>*{flex:none}.d-proof{order:1}.d-fig{order:2;height:300px}.d-side{order:3}.d-next{height:auto;flex-wrap:wrap;padding:12px}.d-next .lead{flex-basis:100%}
   .dict-b{display:block;padding:8px 12px}.dlist{overflow:visible}.drows{overflow:visible}.dpane{display:none}
   .has-item .dlist{display:none}.has-item .dpane{display:block;padding:12px 16px}.has-item .to-list{display:inline-flex;margin-bottom:12px}
   .sheet .drows{overflow:auto}.sheet-in{width:100%;border-radius:0}.sheet.narrow .sheet-in{width:100%}
@@ -572,6 +574,8 @@ button.hole:hover{background:var(--primary-soft)}
   .work .chips .btn{white-space:normal;text-align:left;max-width:100%;padding:2px 12px}.sent{min-width:0}
   .d-next .btn{flex:1 1 40%;padding:0 8px}.d-next .btn.primary{flex-basis:100%}
   .figc{height:min(38vh,300px)}
+  .btn.go-b{flex:1 1 200px;min-width:0;padding:0 10px}
+  .top h1{font-size:15px;line-height:19px;white-space:normal}.top-r .btn{padding:0 9px;font-size:14px}.prob .top h1{order:0;flex:1 1 0}.prob .top-r{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-duration:1ms!important;transition-delay:0ms!important}

@@ -63,12 +63,11 @@
   function mount() { const r = doc().querySelector('.drow[aria-current]'); if (r) r.scrollIntoView({ block: 'nearest' }); }
 
   /* ---------- 重ねて開く板 ---------- */
-  // 「証明のつくり」には P01 の証明が全部出るので、その問題を解いている間は入口を出さない
-  const canGuide = () => { const v = sheet.from === 'problem' && PN.problem._view(); return !!v && v.P.id !== PN.guideData.pid; };
+  // from: 'problem' は問題の途中か完了、'map' は相関図の札（せまい板）、'page' はそのほかの画面の「証明のつくり」
   function sheetHtml() {
-    const map = sheet.from === 'map', close = `<button type="button" class="btn primary" data-act="dict-close" data-fid="dict-close">${map ? '閉じる' : '問題にもどる'}</button>`;
+    const map = sheet.from === 'map', v = sheet.from === 'problem' && PN.problem._view(), close = `<button type="button" class="btn primary" data-act="dict-close" data-fid="dict-close">${v && !v.done ? '問題にもどる' : '閉じる'}</button>`;
     if (sheet.guide) return `<header class="sheet-h"><h2>${esc(PN.guideData.title)}</h2>${U.btn('dict-list', U.icon('back', 18) + '辞書')}${close}</header><div class="sheet-b" tabindex="0" role="region" aria-label="${esc(PN.guideData.title)}">${PN.guide.body(true)}</div>`;
-    return `<header class="sheet-h"><h2>辞書</h2>${!sheet.id && canGuide() ? U.btn('dict-guide', U.icon('parts', 18) + '証明のつくり') : ''}${sheet.id && !map ? U.btn('dict-list', U.icon('back', 18) + '一覧を見る') : ''}${close}</header>
+    return `<header class="sheet-h"><h2>辞書</h2>${!sheet.id && !map ? U.btn('dict-guide', U.icon('parts', 18) + '証明のつくり') : ''}${sheet.id && !map ? U.btn('dict-list', U.icon('back', 18) + '一覧を見る') : ''}${close}</header>
       <div class="sheet-b">${sheet.id ? item(M.dict(sheet.id), true) : `<div class="sheet-f">${search(sheet)}${filters(sheet)}</div><div class="drows" id="srows">${rows(sheet)}</div>`}</div>`;
   }
   function openOverlay(id, opt) {
@@ -76,14 +75,15 @@
     const a = doc().activeElement, d = doc().createElement('dialog');
     sheet = Object.assign({ q: '', kind: 'all', id: M.dict(id) ? id : null, dlg: d, back: a && a.closest('[data-fid]') ? a.closest('[data-fid]').dataset.fid : null }, opt);
     d.className = 'sheet' + (sheet.from === 'map' ? ' narrow' : '');
-    d.setAttribute('aria-label', '辞書');
+    d.setAttribute('aria-label', sheet.guide ? PN.guideData.title : '辞書');
+    if (sheet.guide) PN.guide.reset();
     d.innerHTML = '<div class="sheet-in"></div>';
     doc().getElementById('overlay').append(d);
     draw();
     d.addEventListener('cancel', e => { e.preventDefault(); close(); });
     d.addEventListener('click', e => { if (e.target === d) close(); });
     if (d.showModal) d.showModal(); else { d.setAttribute('open', ''); d.classList.add('plain'); doc().getElementById('app').inert = true; }
-    U.focus(d, sheet.id ? 'dict-title' : 'dict-q');
+    U.focus(d, sheet.guide ? 'guide-next' : sheet.id ? 'dict-title' : 'dict-q');
   }
   function draw() { U.setHTML(sheet.dlg.firstChild, sheetHtml()); }
   function close() {
@@ -101,6 +101,7 @@
     switch (name) {
       case 'dict-item': if (inSheet) { sheet.id = el.dataset.id; draw(); sheet.dlg.querySelector('.sheet-b').scrollTop = 0; U.focus(sheet.dlg, 'dict-title'); } else PN.app.go('#/dict/' + el.dataset.id); return true;
       case 'dict-kind': v.kind = el.dataset.v; if (inSheet) draw(); else PN.app.render(); return true;
+      case 'guide-open': openOverlay(null, { from: PN.problem._view() ? 'problem' : 'page', guide: true }); return true;
       case 'dict-guide': sheet.guide = true; PN.guide.reset(); draw(); U.focus(sheet.dlg, 'dict-list'); return true;
       case 'dict-list': sheet.id = null; sheet.guide = false; draw(); U.focus(sheet.dlg, 'dict-q'); return true;
       case 'dict-close': close(); return true;

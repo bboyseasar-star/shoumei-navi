@@ -177,7 +177,7 @@
     const U = PN.ui, { bands } = PN.mapData;
     ui = ui || { grade: 0, unit: '', focus: null };
     const units = bands.filter(b => !ui.grade || b.items.some(id => M.dict(id).grade === ui.grade));
-    return `<div class="page map-page">${U.topbar('定理のつながり', '', { act: 'back', text: 'もどる' })}
+    return `<div class="page map-page">${U.topbar('定理のつながり', U.guideBtn(), { act: 'back', text: 'もどる' })}
       <div class="mapbar">${U.seg('map-grade', [{ id: '0', text: 'すべて' }, { id: '1', text: '中1' }, { id: '2', text: '中2' }, { id: '3', text: '中3' }], String(ui.grade), '学年')}
         <label class="sel">まとまり <select data-change="map-unit" data-fid="map-unit"><option value="">すべて</option>${units.map(b => `<option value="${b.id}"${b.id === ui.unit ? ' selected' : ''}>${U.esc(b.name)}</option>`).join('')}</select></label>
         <p class="maphint">札を押すと、つながりが見えます</p></div>
