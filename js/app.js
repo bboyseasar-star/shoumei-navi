@@ -66,7 +66,7 @@
       else if (r.name === 'dict') { html = PN.dict.render(r.arg); mount = PN.dict.mount; }
       else if (r.name === 'map') { html = PN.map.page(); mount = PN.map.mount; }
       else if (r.name === 'guide') { if (enter) PN.guide.reset(); html = PN.guide.render(); }
-      else html = PN.home.home();
+      else { html = PN.home.home(); if (enter) mount = PN.home.mount; }
     }
     const box = el(), keep = [...doc.querySelectorAll('.drows,.plist')].map(x => x.scrollTop);
     if (enter) box._html = null;
@@ -133,6 +133,10 @@
       if (to === undefined) return;
       e.preventDefault();
       if (list[to]) { list.forEach((x, k) => { x.tabIndex = k === to ? 0 : -1; }); list[to].focus(); }
+      return;
+    }
+    if (e.key === 'Escape' && !PN.dict.isOpen()) { // 相関図でえらんだ札・ホームの「習った範囲」を閉じる
+      if (parse(cur).name === 'map') PN.map.act('map-clear'); else if (parse(cur).name === 'home') PN.home.act('scope-close', t);
       return;
     }
     const b = t.closest && t.closest('[role=button]');

@@ -1,34 +1,20 @@
 /*
  * view-home.js — ホームと問題一覧
+ * ホームの主役は「はじめる」の1つだけ。進め方と内容は、変えたい人だけが、下の小さな切りかえで変える
  */
 (function (root) {
   'use strict';
   const PN = root.PN = root.PN || {};
   const M = PN.model, C = PN.course, T = PN.terms, U = PN.ui, esc = U.esc;
 
-  // コースの線画（種類がわからないよう、4枚とも同じ色）
-  const ART = {
-    cong: '<path d="M6 52L24 14 44 52z"/><path d="M52 52L70 14 90 52z"/>',
-    sim: '<path d="M6 52L17 28 30 52z"/><path d="M38 52L60 6 90 52z"/>',
-    mix: '<path d="M6 32H34C50 32 46 14 62 14H84M34 32C50 32 46 50 62 50H84"/><path d="M78 8l7 6-7 6M78 44l7 6-7 6"/>',
-    pick: '<rect x="8" y="16" width="30" height="38" rx="4"/><path d="M42 18l22-6 8 36-22 5"/><path d="M74 20l12 5-9 30-4-1"/><path d="M16 28h14M16 36h14"/>'
-  };
-  const art = a => `<svg class="art" width="58" height="36" viewBox="0 0 96 60" aria-hidden="true">${ART[a] || ART.pick}</svg>`;
-  // 進め方の線画: 見る（目）・作る（証明の行と穴）・ためす（山と旗）
-  const WAY_ART = {
-    look: '<path d="M4 24C10 13 17 9 24 9s14 4 20 15c-6 11-13 15-20 15S10 35 4 24z"/><circle cx="24" cy="24" r="7"/>',
-    make: '<path d="M7 10h26M7 38h18"/><rect x="7" y="18" width="34" height="12" rx="3" stroke-dasharray="4 3"/><path d="M34 26l5 14 2.500-5.500L47 32z"/>',
-    try: '<path d="M3 41L19 17l9 13 5-7 12 18z"/><path d="M19 17V5l10 4-10 4"/>'
-  };
   const star = '<em class="rcm">おすすめ</em>';
+  let menu = false; // 「習った範囲」を開いているか
   const countBest = (st, n) => M.problems().filter(P => C.bestOf(st, P.id) === n).length;
 
   /* ---------- クリアの目安 ---------- */
   // {marks: 丸2つと星, text: 言葉}
   function goalMark(c, st) {
-    const r = C.clear(c, st);
-    if (!r) return { marks: '', text: `<span class="goal-t">えらんでできた ${C.pool(c, st.scope).filter(P => C.bestOf(st, P.id) === 3).length}問</span>` };
-    const star = r.star2 >= 1, dots = Math.min(2, r.done - (star ? 1 : 0)), left = Math.max(0, 2 - dots) + (star ? 0 : 1);
+    const r = C.clear(c, st), star = r.star2 >= 1, dots = Math.min(2, r.done - (star ? 1 : 0)), left = Math.max(0, 2 - dots) + (star ? 0 : 1);
     const ck = '<path class="gck" d="M7.500 12.300l3 3 6-6.300"/>';
     const dot = on => `<svg class="gs${on ? ' on' : ''}" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${on ? ck : ''}</svg>`;
     const st5 = `<svg class="gs${star ? ' on' : ''}" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.400 7 1-5.100 4.900 1.200 7L12 17.800l-6.200 3.300 1.200-7L1.900 9.200l7-1z"/>${star ? ck : ''}</svg>`;
@@ -37,48 +23,50 @@
       : `<span class="goal-t">${r.done === 0 ? '3問できたらクリア（★2以上を1問）' : `あと${left}問${star ? '' : '（★2以上を1問）'}`}</span>`;
     return { marks: `<span class="goal-m">${dot(dots > 0)}${bar(dots > 1)}${dot(dots > 1)}${bar(star && dots > 1)}${st5}</span>`, text };
   }
-  function courseCard(c, st, way) {
-    const open = C.isOpen(c, st.scope), n = open ? C.pool(c, st.scope).length : 0;
-    const locked = !open ? `${T.SCOPES.find(s => s.id === c.minScope).tab}を習ったら使えます` : n ? '' : 'この範囲には、まだ問題がありません';
-    const g = locked ? { marks: '', text: `<span class="goal-t">${locked}</span>` } : goalMark(c, st);
-    return `<button type="button" class="card course${locked ? ' locked' : ''}" data-act="course" data-v="${c.id}" data-fid="course-${c.id}"${locked ? ' disabled' : ''}>
-      ${!locked && way.pickup === c.id ? star : ''}<span class="course-h"><b>${esc(c.name)}</b>${art(c.art)}</span><span class="course-d">${U.phrase(c.desc)}</span><span class="goal-row">${g.marks}${g.text}</span></button>`;
-  }
 
-  /* ---------- 進め方 ---------- */
-  function wayCard(w, now, rec) {
-    const on = w === now;
-    return `<button type="button" class="card way" data-act="way" data-v="${w.id}" data-fid="way-${w.id}" aria-pressed="${on}">
-      ${w === rec ? star : ''}<svg class="way-a" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">${WAY_ART[w.art] || WAY_ART.look}</svg>
-      <span class="way-t"><b>${esc(w.name)}</b><span class="way-w">${U.phrase(w.who)}</span><span class="way-d">${U.phrase(w.desc)}</span></span><i class="way-c">${on ? U.icon('check', 18) : ''}</i></button>`;
+  /* ---------- ホームの部品 ---------- */
+  // 小さな切りかえの1つ。note は、名前の下の小さな字
+  const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" aria-pressed="${on}"${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${o.note}</small>` : ''}</button>`;
+  function courseTab(c, st, now, way) {
+    const open = C.isOpen(c, st.scope), off = !open || !C.pool(c, st.scope).length;
+    return tab('course', c.id, c.name, c === now, { off, star: !off && way.pickup === c.id, note: !open ? `${esc(T.SCOPES.find(s => s.id === c.minScope).tab)}を習ったら` : off ? 'まだありません' : '' });
   }
-
-  /* ---------- 自分の記録 ---------- */
-  function record(st) {
-    const n3 = countBest(st, 3), n2 = countBest(st, 2), n1 = countBest(st, 1), items = PN.dictData.filter(d => st.items[d.id]).length;
-    const last = st.problems[st.lastPid], lastP = M.problem(st.lastPid), change = last && lastP && last.hintPrev !== null && last.hintLast !== null
-      ? `${lastP.id}: 前回 ヒント${last.hintPrev || 'なし'} → 今回 ヒント${last.hintLast || 'なし'}` : '';
-    return `<section class="card rec"><div class="rec-l"><p class="rec-s"><b class="rec-h">自分の記録</b>${n1 + n2 + n3 === 0 ? '<span>まだありません</span>'
-      : `<span class="s3">${U.statusIcon(3)}えらんでできた <b>${n3}</b>問</span><span>${U.statusIcon(2)}ヒントあり ${n2}問</span><span>${U.statusIcon(1)}見た ${n1}問</span>`}</p>
-      <p class="rec-c">${change || '同じ問題にもう一度取り組むと、変化が見られます'}</p>
-      <p class="rec-c">${PN.store.persistent ? '記録は、このパソコンの中だけに残ります' : 'このパソコンでは記録を残せません。閉じると消えます'}</p></div>
-      <button type="button" class="btn rec-b" data-act="go" data-v="#/map" data-fid="rec-map"><span>使ったことのある<br>根拠 <b>${items}</b>個</span>${U.icon('next', 18)}</button></section>`;
+  const link = (act, v, ic, name) => `<button type="button" class="btn" data-act="${act}"${v ? ` data-v="${v}"` : ''} data-fid="entry-${ic}">${U.icon(ic, 20)}${name}</button>`;
+  function scopeMenu(st) {
+    const s = T.SCOPES.find(x => x.id === st.scope);
+    return `<div class="scope"><button type="button" class="btn scope-b" data-act="scope-open" data-fid="scope-open" aria-expanded="${menu}"><small>習った範囲</small>${esc(s.tab)}${U.icon('down', 16)}</button>${menu ? `<div class="scope-x" data-act="scope-close"></div>
+      <div class="card scope-m" role="group" aria-label="習った範囲">${T.SCOPES.map(x => `<button type="button" data-act="scope" data-v="${x.id}" data-fid="scope-${x.id}" aria-pressed="${x === s}">${x === s ? U.icon('check', 18) : ''}<small>${x.grade}</small>${esc(x.short)}</button>`).join('')}</div>` : ''}</div>`;
   }
-  const entry = (to, ic, name, sub) => `<button type="button" class="card entry" data-act="go" data-v="${to}" data-fid="entry-${ic}">${U.icon(ic, 28)}<span><b>${name}</b><small>${sub}</small></span>${U.icon('next', 20)}</button>`;
 
   function home() {
     const st = PN.app.state, first = !st.scope;
     const bg = '<svg class="home-bg" width="700" height="560" viewBox="0 0 700 560" aria-hidden="true"><path d="M150 540L330 228 510 540z"/><path d="M180 545L440 95 700 545z"/></svg>';
-    const head = `<header class="home-h"><div><h1>証明ナビ</h1><p>仮定から結論まで、道すじを見つけよう</p></div>${first ? '' :
-      `<div class="scope"><span>習った範囲</span>${U.seg('scope', T.SCOPES.map(s => ({ id: s.id, text: s.tab })), st.scope, '習った範囲')}</div>`}</header>`;
+    const head = `<header class="home-h"><h1>証明ナビ</h1>${first ? '' : scopeMenu(st)}</header>`;
     if (first) return `<div class="page home">${bg}${head}<section class="ask-scope"><h2>どこまで習いましたか？</h2><div class="scope-cards">${T.SCOPES.map(s =>
       `<button type="button" class="card scope-card" data-act="scope" data-v="${s.id}" data-fid="scope-${s.id}"><small>${s.grade}</small><b>${esc(s.short)}</b><span>${esc(s.sub)}</span></button>`).join('')}</div><p>あとから変えられます</p></section></div>`;
-    const now = C.nowWay(st), rec = C.recommend(st), none = rec === PN.wayData[0];
-    return `<div class="page home">${bg}${head}<div class="home-b">
-      <section class="ways" aria-label="進め方"><h2><i>1</i>いまの自分に合う進め方をえらぼう<small>${none ? 'はじめは' : 'いまは'}「${esc(rec.name)}」がおすすめです。どれをえらんでもかまいません</small></h2>
-        <div class="way-g">${PN.wayData.map(w => wayCard(w, now, rec)).join('')}</div></section>
-      <section class="courses" aria-label="内容"><h2><i>2</i>内容をえらぼう<small>押すと「${esc(now.name)}」で始まります</small></h2><div class="course-g">${PN.courseData.map(c => courseCard(c, st, now)).join('')}</div></section>
-      <aside class="home-r">${record(st)}${entry('#/guide', 'parts', '証明のつくり', '組み立てを知る')}${entry('#/dict', 'book', '辞書', '定義や定理を調べる')}${entry('#/map', 'map', '相関図', '定理のつながりを見る')}</aside></div></div>`;
+    const way = C.nowWay(st), rec = C.recommend(st), c = C.nowCourse(st), g = goalMark(c, st);
+    return `<div class="page home">${bg}${head}<section class="hero" aria-label="練習を始める">
+      <button type="button" class="hero-go" data-act="start" data-fid="start"><b>${Object.keys(st.problems).length ? 'つづきから' : 'はじめる'}</b><span>${esc(c.name)} ・ ${esc(way.name)}</span></button>
+      <p class="goal-row">${g.marks}${g.text}</p>
+      <div class="hts" role="group" aria-label="進め方">${PN.wayData.map(w => tab('way', w.id, w.tab, w === way, { star: w === rec })).join('')}</div>
+      <p class="way-d">${U.phrase(way.who + '。|' + way.desc)}</p>
+      <div class="hts" role="group" aria-label="内容">${PN.courseData.filter(x => x.pick === 'random').map(x => courseTab(x, st, c, way)).join('')}</div>
+      <button type="button" class="btn text" data-act="course" data-v="pick" data-fid="pick">問題を自分でえらぶ</button></section>
+      <nav class="home-f" aria-label="ほかのページ">${link('go', '#/guide', 'parts', '証明のつくり')}${link('go', '#/dict', 'book', '辞書')}${link('go', '#/map', 'map', '相関図')}${link('record', '', 'check', '自分の記録')}</nav></div>`;
+  }
+  // 開いたとき、最初に選ばれているのは主役のボタン
+  const mount = () => { menu = false; U.focus(root.document.getElementById('app'), 'start'); };
+
+  /* ---------- 自分の記録（まん中の板） ---------- */
+  function recordText(st) {
+    const n = [1, 2, 3].map(k => countBest(st, k)), items = PN.dictData.filter(d => st.items[d.id]).length;
+    const last = st.problems[st.lastPid], lastP = M.problem(st.lastPid), change = last && lastP && last.hintPrev !== null && last.hintLast !== null
+      ? `${lastP.id}: 前回 ヒント${last.hintPrev || 'なし'} → 今回 ヒント${last.hintLast || 'なし'}` : '';
+    return [].concat(n[0] + n[1] + n[2] === 0 ? 'まだありません。' : [`えらんでできた: ${n[2]}問`, `ヒントあり: ${n[1]}問`, `見た: ${n[0]}問`, `使ったことのある根拠: ${items}個`], change || [], '',
+      PN.store.persistent ? '記録は、このパソコンの中だけに残ります。' : 'このパソコンでは記録を残せません。閉じると消えます。').join('\n');
+  }
+  async function record() {
+    if (await PN.app.ask(recordText(PN.app.state), { title: '自分の記録', okLabel: '相関図で見る', cancelLabel: '閉じる' })) PN.app.go('#/map');
   }
 
   /* ---------- 問題一覧 ---------- */
@@ -107,15 +95,22 @@
         ${on ? U.btn('f-clear', 'しぼりこみを消す', '', 'text') : ''}</div>
       <div class="plist">${l.length ? `<div class="pgrid">${l.map(P => problemCard(P, st)).join('')}</div>` : `<div class="empty"><p>あてはまる問題がありません</p>${on ? U.btn('f-clear', 'しぼりこみを消す') : ''}</div>`}</div></div>`;
   }
+
   function act(name, el) {
-    const v = el.dataset.v, app = PN.app;
-    if (name === 'scope') { app.state.scope = v; app.save(); app.render(); return true; }
-    if (name === 'way') { app.state.way = v; app.state.current = null; app.save(); app.render(); return true; }
-    if (name === 'course') {
-      const c = C.course(v); app.state.way = C.nowWay(app.state).id; app.save();
-      if (c.pick === 'list') app.go('#/list'); else { app.state.current = null; app.save(); app.go('#/run/' + c.id); }
+    const v = el && el.dataset.v, app = PN.app, st = app.state;
+    const toStart = fid => { if (root.document) U.focus(root.document.getElementById('app'), fid); };
+    if (name === 'scope') { st.scope = v; menu = false; app.save(); app.render(); toStart('start'); return true; }
+    if (name === 'scope-open') { menu = !menu; app.render(); if (menu) toStart('scope-' + st.scope); return true; }
+    if (name === 'scope-close') { if (menu) { menu = false; app.render(); toStart('scope-open'); } return true; }
+    if (name === 'way') { st.way = v; st.current = null; app.save(); app.render(); return true; }
+    if (name === 'course' && v === 'pick') { st.way = C.nowWay(st).id; app.save(); app.go('#/list'); return true; }
+    if (name === 'course') { st.course = v; st.current = null; app.save(); app.render(); return true; }
+    if (name === 'start') {
+      const c = C.nowCourse(st);
+      st.way = C.nowWay(st).id; st.course = c.id; st.current = null; app.save(); app.go('#/run/' + c.id);
       return true;
     }
+    if (name === 'record') { record(); return true; }
     if (name === 'f-family') { f.family = v; app.render(); return true; }
     if (name === 'f-star') { const n = Number(v); f.star = f.star.includes(n) ? f.star.filter(x => x !== n) : f.star.concat(n); app.render(); return true; }
     if (name === 'f-clear') { f = blank(); app.render(); return true; }
@@ -126,5 +121,5 @@
     PN.app.render();
   }
 
-  PN.home = { home, list, act, change, problemCard };
+  PN.home = { home, list, act, change, mount, recordText, problemCard };
 })(typeof window !== 'undefined' ? window : globalThis);

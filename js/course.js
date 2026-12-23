@@ -29,6 +29,11 @@
   }
   // いまの進め方。まだ選んでいなければ、おすすめ
   const nowWay = state => way(state.way) || recommend(state);
+  // いまの内容。まだ選んでいない・いまの範囲では使えないときは、使える最初の内容
+  function nowCourse(state) {
+    const can = PN.courseData.filter(c => c.pick === 'random' && pool(c, state.scope).length);
+    return can.find(c => c.id === state.course) || can[0] || null;
+  }
   // 一巡の記録の名前。進め方ごとに分けて数える
   const roundKey = (c, w) => (w ? c.id + ':' + w.id : c.id);
 
@@ -87,5 +92,5 @@
     return { done: done.length, star2, need, needStar2, cleared: done.length >= need && star2 >= needStar2 };
   }
 
-  PN.course = { course, isOpen, match, pool, way, nowWay, recommend, roundKey, next, enter, finish, turnOf, clear, bestOf };
+  PN.course = { course, isOpen, match, pool, way, nowWay, nowCourse, recommend, roundKey, next, enter, finish, turnOf, clear, bestOf };
 })(typeof window !== 'undefined' ? window : globalThis);

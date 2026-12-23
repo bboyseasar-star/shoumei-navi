@@ -1,221 +1,221 @@
 /*
- * view-map.js — 相関図（render は SVG の文字列を返す。画面の操作は下のほう）
+ * view-map.js — 相関図「定理のつながり」
+ * はじめは札（帯ごとの地図）だけ。札をえらぶと、その札につながる線だけを出す。
+ * 場所と線の計算（geom・linesFor）は、画面にさわらない。
  */
 (function (root) {
   'use strict';
   const PN = root.PN = root.PN || {};
-  const M = PN.model, T = PN.terms, F = PN.fig;
-  const BW = 168, BH = 48, GX = 24, TOP = 6, BOT = 18, PADX = 7; // BOT: いちばん下の箱の「今回使った」の札が入る高さ
+  const M = PN.model, T = PN.terms;
+  const f1 = n => Math.round(n * 10) / 10;
+  const BREAK_WIDE = { 3: 22, 4: 22 }; // 広い画面で、帯の見出しが入る段
 
-  const gapFor = h => Math.max(34, Math.min(64, Math.floor((h - 6 * BH - TOP - BOT) / 5)));
-  const boxOf = (id, gap) => { const p = PN.mapData.layout[id]; return { x: PADX + p.col * (BW + GX), y: TOP + p.row * (BH + gap), row: p.row, col: p.col }; };
-  const sizeOf = gap => ({ w: PADX * 2 + 7 * BW + 6 * GX, h: TOP + BOT + 6 * BH + 5 * gap });
-  const passable = (row, x) => !Object.values(PN.mapData.layout).some(p => { const b = PADX + p.col * (BW + GX); return p.row === row && x > b - 5 && x < b + BW + 5; });
-
-  /* 線の道すじ。途中の段は、箱と箱の間（すき間）を通す */
-  function routes(gap) {
-    const { edges } = PN.mapData, ports = {}, lanes = {};
-    const list = edges.map((e, i) => {
-      const a = boxOf(e.from, gap), b = boxOf(e.to, gap), down = a.row < b.row;
-      const [u, v] = down ? [a, b] : [b, a], ends = down ? [e.from, e.to] : [e.to, e.from];
-      return { e, i, u, v, down, ends };
+  /* ---------- 札の場所 ---------- */
+  function geom(o) {
+    const { bands } = PN.mapData, narrow = !!o.narrow, at = narrow ? PN.mapData.narrow : PN.mapData.layout, w = o.w;
+    const cols = narrow ? 3 : 6, side = 8, gxMin = narrow ? 14 : 16;
+    const cw = Math.min(narrow ? 200 : 150, Math.floor((w - side * 2 - (cols - 1) * gxMin) / cols));
+    const gx = Math.min(44, (w - side * 2 - cols * cw) / (cols - 1)), x0 = (w - cols * cw - (cols - 1) * gx) / 2;
+    const ch = !narrow && o.h < 560 ? 44 : 50, top = 27, rows = 1 + Math.max(...Object.values(at).map(p => p.row));
+    const extra = narrow ? {} : BREAK_WIDE;
+    if (narrow) bands.forEach(b => { const r = Math.min(...b.items.map(id => at[id].row)); if (r) extra[r] = 24; });
+    const sum = Object.values(extra).reduce((a, b) => a + b, 0);
+    const g = narrow ? 20 : Math.max(16, Math.min(38, (o.h - top - rows * ch - sum - 8) / (rows - 1)));
+    const y = []; for (let r = 0; r < rows; r++) y[r] = r ? y[r - 1] + ch + g + (extra[r] || 0) : top;
+    const cards = {};
+    Object.entries(at).forEach(([id, p]) => { cards[id] = { id, row: p.row, col: p.col, x: x0 + p.col * (cw + gx), y: y[p.row], w: cw, h: ch }; });
+    const box = bands.map(b => {
+      const c = b.items.map(id => cards[id]), l = Math.min(...c.map(k => k.x)), r = Math.max(...c.map(k => k.x + cw)), t = Math.min(...c.map(k => k.y)), e = Math.max(...c.map(k => k.y + ch));
+      return narrow ? { id: b.id, name: b.name, x: 0, y: t - 25, w, h: e - t + 32 } : { id: b.id, name: b.name, x: l - 7, y: t - 25, w: r - l + 14, h: e - t + 32 };
     });
-    // 1つの箱に付く線を、行き先の左右の順に少しずつずらす
-    list.forEach(r => { (ports[r.ends[0] + '/b'] = ports[r.ends[0] + '/b'] || []).push([r, r.v.x]); (ports[r.ends[1] + '/t'] = ports[r.ends[1] + '/t'] || []).push([r, r.u.x]); });
-    Object.entries(ports).forEach(([k, l]) => {
-      l.sort((p, q) => p[1] - q[1] || p[0].i - q[0].i);
-      const step = Math.min(16, 130 / Math.max(1, l.length));
-      l.forEach(([r], i) => { r[/b$/.test(k) ? 'x0' : 'x1'] = (/b$/.test(k) ? r.u.x : r.v.x) + BW / 2 + (i - (l.length - 1) / 2) * step; });
-    });
-    return list.map(r => {
-      const pts = [{ x: r.x0, y: r.u.y + BH }];
-      for (let row = r.u.row + 1; row < r.v.row; row++) {
-        const prev = pts[pts.length - 1].x, left = r.v.row - row + 1, aim = prev + (r.x1 - prev) / left, cand = [];
-        for (let c = -1; c < 7; c++) for (const o of [0, 5, -5, 9, -9]) { const x = PADX + c * (BW + GX) + BW + GX / 2 + o; if (x > 1 && x < sizeOf(gap).w - 1 && passable(row, x)) cand.push(x); }
-        for (let c = 0; c < 7; c++) for (const o of [-48, -32, -16, 0, 16, 32, 48]) { const x = PADX + c * (BW + GX) + BW / 2 + o; if (passable(row, x)) cand.push(x); }
-        const taken = lanes[row] = lanes[row] || [];
-        const cost = x => Math.abs(x - aim) + (taken.some(t => Math.abs(t - x) < 4) ? 60 : 0);
-        const x = cand.sort((p, q) => cost(p) - cost(q))[0];
-        taken.push(x);
-        const y = TOP + row * (BH + gap);
-        pts.push({ x, y: y - 2 }, { x, y: y + BH + 2 });
-      }
-      pts.push({ x: r.x1, y: r.v.y });
-      if (!r.down) pts.reverse();
-      return { e: r.e, pts };
-    });
+    const tall = y[rows - 1] + ch + 8;
+    // 広い画面の空いた所に、図の見方を書く
+    const memo = narrow ? null : [5, 6].map(r => ({ x: x0 + 4 * (cw + gx) - 6, y: y[r], w: cw + 12, h: ch })); // 線の通る段の間はさける
+    return {
+      narrow, w, h: tall, cw, ch, g, rows, cols, cards, bands: box, memo,
+      lane: r => y[r] + ch + (extra[r + 1] ? 11 : Math.min(g * 0.42, 14)), // 段 r のすぐ下の、横の通路
+      gapX: k => x0 + k * (cw + gx) - gx / 2, // 列 k の左どなりの、たての通路（両はしもある）
+      sideX: k => (k === 0 ? x0 - 5 : k === cols ? x0 + cols * (cw + gx) - gx + 5 : null)
+    };
   }
-  function pathOf(pts) {
-    let d = `M ${F.f1(pts[0].x)} ${F.f1(pts[0].y)}`;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      if (Math.abs(a.x - b.x) < 0.1) { d += ` L ${F.f1(b.x)} ${F.f1(b.y)}`; continue; }
-      const m = (a.y + b.y) / 2;
-      d += ` C ${F.f1(a.x)} ${F.f1(m)} ${F.f1(b.x)} ${F.f1(m)} ${F.f1(b.x)} ${F.f1(b.y)}`;
+  const taken = (G, row, col) => Object.values(G.cards).some(c => c.row === row && c.col === col) || !!G.memo && col === 4 && row >= 4;
+
+  /* ---------- 線の道すじ（札と札の間だけを通す） ---------- */
+  const SHIFT = { derive: 0, converse: 1, special: -1, similar: -1 };
+  function ways(G, e) {
+    const a = G.cards[e.from], b = G.cards[e.to], s = SHIFT[e.type], down = a.row <= b.row, [u, v] = down ? [a, b] : [b, a];
+    const px = s * Math.min(18, G.cw / 5), ly = s * 4, lx = s * Math.min(5, 5), ux = u.x + u.w / 2 + px, vx = v.x + v.w / 2 + px, ub = u.y + u.h, out = [];
+    const add = pts => out.push(down ? pts : pts.slice().reverse());
+    if (u.row === v.row) {
+      const [l, r] = u.col < v.col ? [u, v] : [v, u], my = u.y + u.h / 2;
+      if (r.col - l.col === 1) add(u === l ? [[l.x + l.w, my], [r.x, my]] : [[r.x, my], [l.x + l.w, my]]);
+      else { const y = G.lane(u.row) + ly; add([[ux, ub], [ux, y], [vx, y], [vx, ub]]); }
+      return out;
     }
-    return d;
+    const y1 = G.lane(u.row) + ly, y2 = G.lane(v.row - 1) + ly;
+    if (v.row - u.row === 1) { add([[ux, ub], [ux, y1], [vx, y1], [vx, v.y]]); return out; }
+    const xs = [];
+    for (let k = 0; k <= G.cols; k++) xs.push(k === 0 || k === G.cols ? G.sideX(k) : G.gapX(k) + lx);
+    for (let c = 0; c < G.cols; c++) { // 途中の段が空いている列は、まっすぐ通れる
+      let free = true; for (let r = u.row + 1; r < v.row; r++) if (taken(G, r, c)) free = false;
+      if (free) xs.push(c === u.col ? ux : c === v.col ? vx : Object.values(G.cards).find(k => k.col === c).x + G.cw / 2);
+    }
+    xs.forEach(x => add([[ux, ub], [ux, y1], [x, y1], [x, y2], [vx, y2], [vx, v.y]]));
+    return out;
   }
-  // つながっていない箱の上を通る線（点検用）
-  function crossings() {
-    const gap = 34, out = [];
-    routes(gap).forEach(({ e, pts }) => {
-      for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
-        const u = k / 20, a = pts[i - 1], b = pts[i], w = 1 - u, m = (a.y + b.y) / 2;
-        const x = a.x * (w * w * w + 3 * w * w * u) + b.x * (3 * w * u * u + u * u * u), y = w * w * w * a.y + 3 * w * w * u * m + 3 * w * u * u * m + u * u * u * b.y;
-        Object.keys(PN.mapData.layout).filter(id => id !== e.from && id !== e.to).forEach(id => {
-          const q = boxOf(id, gap), s = `${e.from}→${e.to}: ${id}`;
-          if (x > q.x && x < q.x + BW && y > q.y && y < q.y + BH && !out.includes(s)) out.push(s);
-        });
-      }
+  const segs = pts => pts.slice(1).map((p, i) => [pts[i], p]).filter(([p, q]) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 0.5);
+  const len = pts => segs(pts).reduce((n, [p, q]) => n + Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]), 0) + segs(pts).length * 12;
+  const hit = ([p, q], [r, s]) => [0, 1].every(i => Math.max(Math.min(p[i], q[i]), Math.min(r[i], s[i])) <= Math.min(Math.max(p[i], q[i]), Math.max(r[i], s[i])) + 1.5);
+  // 出どころも行き先もちがう線どうしが、重なる・交わる数
+  function tangles(l, m) {
+    if (l.e.from === m.e.from || l.e.to === m.e.to) return 0;
+    return segs(l.pts).reduce((n, a) => n + segs(m.pts).filter(b => hit(a, b)).length, 0);
+  }
+  function route(G, edges) {
+    const done = [];
+    edges.forEach(e => {
+      const cost = pts => len(pts) + done.reduce((n, l) => n + tangles(l, { e, pts }), 0) * 1000;
+      const pts = ways(G, e).map(p => [cost(p), p]).sort((p, q) => p[0] - q[0])[0][1];
+      done.push({ e, pts });
     });
+    return done;
+  }
+
+  /* ---------- いま出す線 ---------- */
+  const bandOf = id => PN.mapData.bands.find(b => b.items.includes(id));
+  const shown = (o, id) => (!o.grade || M.dict(id).grade === o.grade) && (!o.unit || bandOf(id).id === o.unit);
+  const touching = id => PN.mapData.edges.filter(e => e.from === id || e.to === id);
+  // 札をえらんだ時は、その札の線だけ。しぼりこんだ時は、からまなければ、その中の「導く」線。ほかは線なし
+  function linesFor(o, G) {
+    if (o.focus) return route(G, touching(o.focus));
+    if (!o.grade && !o.unit) return [];
+    const l = route(G, PN.mapData.edges.filter(e => e.type === 'derive' && shown(o, e.from) && shown(o, e.to)));
+    const n = l.reduce((k, a, i) => k + l.slice(i + 1).filter(b => tangles(a, b)).length, 0);
+    return n > 1 ? [] : l;
+  }
+  // つながっていない札の上を通る線（点検用）
+  function crossings(lines, G) {
+    const out = [];
+    lines.forEach(({ e, pts }) => Object.values(G.cards).filter(c => c.id !== e.from && c.id !== e.to).forEach(c => {
+      if (segs(pts).some(s => hit(s, [[c.x + 2, c.y + 2], [c.x + c.w - 2, c.y + c.h - 2]]))) out.push(`${e.from}→${e.to}: ${c.id}`);
+    }));
     return out;
   }
 
-  /* 箱の文字を2行までに分ける（切れ目のよい所をさがす） */
-  function wrap(t, max) {
-    if (t.length <= max) return [t];
-    const good = [...t].map((c, i) => i).filter(i => i > 0 && i <= max && t.length - i <= max);
-    const score = i => Math.abs(i - t.length / 2) + (/[のはと）]/.test(t[i - 1]) && t[i] !== '（' ? 0 : t[i] === '（' ? -6 : 4) + (/[、）。々ー°]/.test(t[i]) ? 20 : 0) + (/[0-9]/.test(t[i - 1]) ? 9 : 0);
-    const i = good.length ? good.sort((a, b) => score(a) - score(b))[0] : max;
-    return [t.slice(0, i), t.slice(i)];
+  /* ---------- 描く ---------- */
+  function pathOf(p) {
+    const pts = p.filter((q, i) => !i || Math.abs(q[0] - p[i - 1][0]) + Math.abs(q[1] - p[i - 1][1]) > 0.5);
+    let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      if (!c) { d += ` L${f1(b[0])} ${f1(b[1])}`; break; }
+      const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(7, l1 / 2, l2 / 2);
+      const t = (q, l) => `${f1(b[0] + (q[0] - b[0]) * r / l)} ${f1(b[1] + (q[1] - b[1]) * r / l)}`;
+      d += ` L${t(a, l1)} Q${f1(b[0])} ${f1(b[1])} ${t(c, l2)}`;
+    }
+    return d;
+  }
+  // 端の形。導く: 塗った三角／逆: 両端に開いた山形／特別な場合: 一般の側に白い三角／似ている: なし
+  function head(type, p, from) {
+    const l = Math.hypot(p[0] - from[0], p[1] - from[1]) || 1, dx = (p[0] - from[0]) / l, dy = (p[1] - from[1]) / l;
+    const at = (b, s) => `${f1(p[0] - dx * b - dy * s)} ${f1(p[1] - dy * b + dx * s)}`;
+    const [b, s] = l < 24 ? [5.5, 4] : [8, 5]; // 短い線では、両端の山がくっつかないように小さく
+    if (type === 'converse') return `<path class="hd open" d="M${at(b, s)} L${at(1, 0)} L${at(b, -s)}"/>`;
+    return `<path class="hd${type === 'special' ? ' hollow' : ''}" d="M${at(10, 6)} L${at(0, 0)} L${at(10, -6)}Z"/>`;
+  }
+  function lineSvg({ e, pts }, focus) {
+    const s = segs(pts), a = s[0], b = s[s.length - 1], d = pathOf(pts), dir = e.type === 'derive' && focus ? (e.to === focus ? ' in' : ' out') : '';
+    return `<g class="edge e-${e.type}${dir}" data-from="${e.from}" data-to="${e.to}"><path d="${d}"/>${e.type === 'special' ? `<path class="gap" d="${d}"/>` : ''}` +
+      `${e.type === 'similar' ? '' : head(e.type, b[1], b[0])}${e.type === 'converse' ? head(e.type, a[0], a[1]) : ''}</g>`;
+  }
+  const REL = { in: '使うもの', out: 'これで証明できるもの', converse: '逆の関係', special: '特別な場合の関係', similar: '似ているもの' };
+  const relOf = (e, id) => (e.type === 'derive' ? (e.to === id ? 'in' : 'out') : e.type);
+
+  function render(o, G) {
+    const U = PN.ui, used = o.usedCount || {}, now = o.usedNow || [], lines = linesFor(o, G);
+    const rel = {}; if (o.focus) touching(o.focus).forEach(e => { rel[e.from === o.focus ? e.to : e.from] = relOf(e, o.focus); });
+    const px = b => `left:${f1(b.x)}px;top:${f1(b.y)}px;width:${f1(b.w)}px;height:${f1(b.h)}px`;
+    const order = PN.mapData.bands.map(b => {
+      const box = G.bands.find(x => x.id === b.id), off = b.items.every(id => !shown(o, id));
+      const cards = b.items.slice().sort((p, q) => G.cards[p].row - G.cards[q].row || G.cards[p].col - G.cards[q].col).map(id => {
+        const d = M.dict(id), me = o.focus === id, dim = o.focus ? !me && !rel[id] : !shown(o, id), future = !M.inScope(d.scope, o.scope), isNow = now.includes(id);
+        const say = [d.label, rel[id] ? REL[rel[id]] : '', future ? 'これから学ぶ' : '', used[id] ? '使ったことがある' : '', isNow ? '今回使った' : ''].filter(Boolean).join('、');
+        const cls = `mc${me ? ' me' : ''}${rel[id] ? ' r-' + rel[id] : ''}${dim ? ' dim' : ''}${future ? ' future' : ''}${isNow ? ' now' : ''}`;
+        return `<button type="button" class="${cls}" style="${px(G.cards[id])}" data-act="map-pick" data-id="${id}" data-fid="map-${id}" aria-pressed="${me}" aria-label="${U.esc(say)}"><span>${U.phrase(PN.mapData.short[id])}</span>${used[id] ? `<i class="mck">${U.icon('check', 12)}</i>` : ''}</button>`;
+      }).join('');
+      return `<div class="mband b-${b.id}${off ? ' dim' : ''}" style="${px(box)}" aria-hidden="true"><b>${U.esc(b.name)}</b></div><div role="group" aria-label="${U.esc(b.name)}">${cards}</div>`;
+    }).join('');
+    const memo = G.memo ? ['上ほど基本。|下ほど、上から|導かれるもの。', '教科書の|流れに沿った|一例です。'].map((t, i) => `<p class="mmemo" style="${px(G.memo[i])}"><span>${U.phrase(t)}</span></p>`).join('') : '';
+    return `<div class="mapin" style="width:${f1(G.w)}px;height:${f1(G.h)}px">${memo}${order}<svg class="mlines" width="${f1(G.w)}" height="${f1(G.h)}" aria-hidden="true">${lines.map(l => lineSvg(l, o.focus)).join('')}</svg></div>`;
   }
 
-  function render(opt) {
-    const o = opt || {}, gap = o.gap || 36, size = sizeOf(gap), used = o.usedCount || {}, now = o.usedNow || [], esc = F.esc;
-    const show = d => (!o.grade || d.grade === o.grade) && (!o.unit || d.unit === o.unit);
-    const off = id => !show(M.dict(id));
-    const link = PN.mapData.edges.filter(e => o.focus && (e.from === o.focus || e.to === o.focus));
-    const near = id => id === o.focus || link.some(e => e.from === id || e.to === id);
-    const lines = routes(gap).map(({ e, pts }) => {
-      const d = pathOf(pts), hot = o.focus && (e.from === o.focus || e.to === o.focus);
-      const cls = `edge e-${e.type}${hot ? ' hot' : o.focus ? ' cold' : ''}${off(e.from) || off(e.to) ? ' off' : ''}`;
-      const m = e.type === 'derive' ? ' marker-end="url(#pn-map-derive)"' : e.type === 'converse' ? ' marker-end="url(#pn-map-conv)" marker-start="url(#pn-map-conv)"' : e.type === 'special' ? ' marker-end="url(#pn-map-spec)"' : '';
-      return `<g class="${cls}" data-from="${e.from}" data-to="${e.to}"><path d="${d}"${m}/>${e.type === 'special' ? `<path class="gap" d="${d}"/>` : ''}</g>`;
-    }).join('');
-    const order = PN.dictData.slice().sort((a, b) => { const p = PN.mapData.layout[a.id], q = PN.mapData.layout[b.id]; return p.row - q.row || p.col - q.col; });
-    const boxes = order.map(d => {
-      const b = boxOf(d.id, gap), future = !M.inScope(d.scope, o.scope), hide = !show(d), n = used[d.id] || 0, isNow = now.includes(d.id);
-      const lab = wrap(d.label, 10), tx = b.x + 24 + (BW - 28) / 2, ty = b.y + BH / 2;
-      const text = lab.map((s, i) => `<text x="${tx}" y="${ty + (i - (lab.length - 1) / 2) * 18}" text-anchor="middle" dominant-baseline="central">${esc(s)}</text>`).join('');
-      const say = [d.label, T.DICT_KINDS[d.kind].name, future ? 'これから学ぶ' : '', n ? '使ったことがある' : '', isNow ? '今回使った' : ''].filter(Boolean).join('、');
-      return `<g class="node k-${d.kind}${future ? ' future' : ''}${n ? ' used' : ''}${isNow ? ' now' : ''}${hide ? ' off' : ''}${o.focus && !near(d.id) ? ' far' : ''}${o.focus === d.id ? ' focus' : ''}" ` +
-        (hide ? 'aria-hidden="true"' : `role="button" tabindex="0" data-act="map-open" data-id="${d.id}" data-fid="map-${d.id}" aria-label="${esc(say)}"`) + '>' +
-        (isNow ? `<rect class="ring" x="${b.x - 4}" y="${b.y - 4}" width="${BW + 8}" height="${BH + 8}" rx="13"/>` : '') +
-        `<rect class="bx" x="${b.x}" y="${b.y}" width="${BW}" height="${BH}" rx="10"/>` +
-        (future ? '' : PN.ui ? PN.ui.iconAt(T.DICT_KINDS[d.kind].icon, b.x + 6, b.y + 16, 16) : '') + text +
-        (future ? `<g class="tag"><rect x="${b.x + BW - 58}" y="${b.y + BH - 7}" width="54" height="18" rx="5"/><text x="${b.x + BW - 31}" y="${b.y + BH + 2}" text-anchor="middle" dominant-baseline="central">これから</text></g>` : '') +
-        (isNow ? `<g class="tag nowtag"><rect x="${b.x + 4}" y="${b.y + BH - 4}" width="66" height="18" rx="5"/><text x="${b.x + 37}" y="${b.y + BH + 5}" text-anchor="middle" dominant-baseline="central">今回使った</text></g>` : '') +
-        (n ? `<g class="ck"><circle cx="${b.x + BW - 5}" cy="${b.y + 5}" r="9"/><path d="M ${b.x + BW - 9} ${b.y + 5} l 3 3 l 5 -6"/></g>` : '') + '</g>';
-    }).join('');
-    const mk = (id, w, body, ref) => `<marker id="pn-map-${id}" markerUnits="userSpaceOnUse" markerWidth="${w}" markerHeight="${w}" viewBox="0 0 12 12" refX="${ref}" refY="6" orient="auto-start-reverse">${body}</marker>`;
-    return `<svg class="map" width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}" role="group" aria-label="定義・定理のつながりの図"><defs>` +
-      mk('derive', 11, '<path class="md" d="M 0 0 L 12 6 L 0 12 Z"/>', 11) + mk('conv', 11, '<path class="mc" d="M 2 1 L 11 6 L 2 11"/>', 11) + mk('spec', 13, '<path class="ms" d="M 1 1 L 11 6 L 1 11 Z"/>', 11) +
-      `</defs>${lines}${boxes}</svg>`;
+  /* 札の説明の板 */
+  function panel(id, o) {
+    const U = PN.ui, d = M.dict(id), es = touching(id), now = (o.usedNow || []).includes(id);
+    const key = (t, extra) => `<svg class="mkey" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><g class="edge e-${t}${extra || ''}"><path d="M2 7H27"/>${t === 'special' ? '<path class="gap" d="M2 7H27"/>' : ''}${t === 'similar' ? '' : head(t, [29, 7], [0, 7])}${t === 'converse' ? head(t, [1, 7], [29, 7]) : ''}</g></svg>`;
+    const group = (title, list, mark) => (list.length ? `<section><h3>${mark}${title}</h3><ul>${list.map(e => {
+      const to = e.from === id ? e.to : e.from;
+      return `<li><button type="button" class="mi" data-act="map-pick" data-id="${to}" data-fid="mi-${to}"><b>${U.esc(M.dict(to).label)}</b><span>${U.esc(e.note)}</span></button></li>`;
+    }).join('')}</ul></section>` : '');
+    const by = f => es.filter(f), special = by(e => e.type === 'special');
+    const body = group('証明するのに使うもの', by(e => e.type === 'derive' && e.to === id), key('derive', ' in')) + group('これを使って証明できるもの', by(e => e.type === 'derive' && e.from === id), key('derive', ' out')) +
+      group('逆', by(e => e.type === 'converse'), key('converse')) + group(special.length && special[0].from === id ? 'これを特別な場合とするもの' : '特別な場合', special, key('special')) +
+      group('似ているもの（証明のつながりではない）', by(e => e.type === 'similar'), key('similar'));
+    return `<div class="mp-h"><h2 tabindex="-1" data-fid="mp-title">${U.esc(d.label)}</h2>${U.iconBtn('map-clear', 'close', 'えらぶのをやめる')}</div>
+      <p class="mp-s">${U.nowrap(d.statement)}</p><p class="mp-k"><button type="button" class="btn text" data-act="map-dict" data-id="${id}" data-fid="map-dict">${U.icon('book', 18)}辞書でくわしく</button>${now ? '<em>今回使った</em>' : M.inScope(d.scope, o.scope) ? '' : '<em>これから学ぶ</em>'}</p>
+      ${body || '<p class="mp-n">つながる線は、ここにはありません。いろいろな証明の中で使います。</p>'}`;
   }
+  const guide = o => `<div class="mp-0">${PN.ui.icon('map', 40)}<h2>${PN.ui.phrase('札を押すと、|つながりが|見えます')}</h2>${(o.usedNow || []).length ? '<p>黄色いふちの札が、今回使ったものです。</p>' : ''}
+    ${PN.ui.btn('map-pick', '「二等辺三角形の底角」を見てみる', 'data-id="base-angles"')}</div>`;
 
   /* ---------- 画面 ---------- */
   let ui = null;
-  const fresh = () => ({ grade: 0, unit: '', focus: null, zoom: null, x: 0, y: 0 });
-  function legend() {
-    const l = (t, extra) => `<svg class="map lg" width="36" height="14" viewBox="0 0 36 14" aria-hidden="true"><g class="edge e-${t}"><path d="M 3 7 H 33"/>${extra || ''}</g></svg>`;
-    return `<span>${l('derive', '<path class="md" d="M 25 2 L 34 7 L 25 12 Z"/>')}証明に使う</span><span>${l('converse', '<path class="mc" d="M 9 3 L 3 7 L 9 11 M 27 3 L 33 7 L 27 11"/>')}逆</span>` +
-      `<span>${l('special', '<path class="gap" d="M 3 7 H 33"/><path class="ms" d="M 24 2 L 34 7 L 24 12 Z"/>')}特別な場合</span><span>${l('similar')}似ている（つながりの証明ではない）</span>`;
-  }
+  const NARROW = 1000, doc = () => root.document;
+  const el = id => doc().getElementById(id);
+  const opt = () => ({ scope: PN.app.state.scope, grade: ui.grade, unit: ui.unit, focus: ui.focus, usedNow: PN.app.usedNow || [], usedCount: PN.app.state.items });
   function page() {
-    const U = PN.ui, st = PN.app.state;
-    ui = ui || fresh();
-    const units = [...new Set(PN.dictData.filter(d => !ui.grade || d.grade === ui.grade).map(d => d.unit))];
+    const U = PN.ui, { bands } = PN.mapData;
+    ui = ui || { grade: 0, unit: '', focus: null };
+    const units = bands.filter(b => !ui.grade || b.items.some(id => M.dict(id).grade === ui.grade));
     return `<div class="page map-page">${U.topbar('定理のつながり', '', { act: 'back', text: 'もどる' })}
       <div class="mapbar">${U.seg('map-grade', [{ id: '0', text: 'すべて' }, { id: '1', text: '中1' }, { id: '2', text: '中2' }, { id: '3', text: '中3' }], String(ui.grade), '学年')}
-        <label class="sel">単元 <select data-change="map-unit" data-fid="map-unit"><option value="">すべて</option>${units.map(u => `<option${u === ui.unit ? ' selected' : ''}>${U.esc(u)}</option>`).join('')}</select></label>
-        <button type="button" class="btn lg-b" data-act="map-legend" data-fid="map-legend" aria-expanded="${!!ui.legend}" aria-controls="maplegend">線の見方</button>
-        <div class="legend${ui.legend ? ' open' : ''}" id="maplegend">${legend()}</div>
-        <div class="zoom">${U.iconBtn('map-zoom', 'minus', '小さくする', 'data-v="-1"')}<button class="btn" data-act="map-fit" data-fid="map-fit">全体</button>${U.iconBtn('map-zoom', 'plus', '大きくする', 'data-v="1"')}</div></div>
-      <div class="mapview" id="mapview"><div class="mapin" id="mapin">${draw(st)}</div></div>
-      <p class="mapnote">上ほど基本、下ほど、上のことから導かれるものです。<b>教科書の流れに沿った一例です。</b></p></div>`;
+        <label class="sel">まとまり <select data-change="map-unit" data-fid="map-unit"><option value="">すべて</option>${units.map(b => `<option value="${b.id}"${b.id === ui.unit ? ' selected' : ''}>${U.esc(b.name)}</option>`).join('')}</select></label>
+        <p class="maphint">札を押すと、つながりが見えます</p></div>
+      <div class="map-b"><div class="mapview" id="mapview" data-act="map-clear"></div><aside class="mpanel" id="mpanel" aria-label="えらんだ札の説明"></aside></div>
+      <p class="mapnote">上ほど基本、下ほど、上から導かれるものです。教科書の流れに沿った一例です。</p></div>`;
   }
-  function draw(st) {
-    return render({ scope: st.scope, grade: ui.grade, unit: ui.unit, usedNow: PN.app.usedNow || [], usedCount: st.items, focus: ui.focus, gap: ui.gap || 36 });
+  function paint() {
+    const v = el('mapview'); if (!v) return;
+    const narrow = root.innerWidth < NARROW, pg = v.closest('.map-page');
+    pg.classList.toggle('stack', narrow); pg.classList.toggle('picked', !!ui.focus);
+    PN.ui.setHTML(v, render(opt(), geom({ w: v.clientWidth, h: v.clientHeight, narrow })));
+    if (PN.ui.setHTML(el('mpanel'), ui.focus ? panel(ui.focus, opt()) : guide(opt()))) el('mpanel').scrollTop = 0;
   }
-  const view = () => root.document.getElementById('mapview');
-  function place(anim) {
-    const v = view(); if (!v) return;
-    const s = sizeOf(ui.gap), w = v.clientWidth, h = v.clientHeight, z = ui.zoom;
-    const lim = (p, len, max) => (len <= max ? (ui.free ? Math.max(-len / 2, Math.min(max - len / 2, p)) : (max - len) / 2) : Math.max(max / 2 - len, Math.min(max / 2, p)));
-    if (!ui.free) { ui.x = s.w * z <= w ? (w - s.w * z) / 2 : 0; ui.y = s.h * z <= h ? (h - s.h * z) / 2 : 0; }
-    ui.x = lim(ui.x, s.w * z, w); ui.y = lim(ui.y, s.h * z, h);
-    const el = root.document.getElementById('mapin');
-    el.classList.toggle('anim', !!anim);
-    el.style.transform = `translate(${ui.x}px,${ui.y}px) scale(${z})`;
+  // せまい画面では、えらんだ札が、下の板にかくれない所まで動かす
+  function reveal() {
+    if (!ui.focus || !el('mapview').closest('.stack')) return;
+    const c = doc().querySelector('.mc.me').getBoundingClientRect(), low = el('mpanel').getBoundingClientRect().top;
+    if (c.top < 8 || c.bottom > low - 24) root.scrollBy({ top: c.top - Math.max(16, (low - c.height) / 2), behavior: PN.ui.reduced() ? 'auto' : 'smooth' });
   }
-  function redraw() { const el = root.document.getElementById('mapin'); if (el) PN.ui.setHTML(el, draw(PN.app.state)); }
   function mount() {
-    const v = view(); if (!v) return;
-    ui.gap = gapFor(v.clientHeight);
-    if (ui.zoom === null) ui.zoom = 1;
-    if (PN.app.mapFocus) { ui.focus = PN.app.mapFocus; PN.app.mapFocus = null; }
-    redraw(); place();
-    // 指1本で動かす・2本で拡大。6 以上動いたら移動とみなす
-    const ps = new Map(); let start = null;
-    const snap = () => { const l = [...ps.values()]; start = { x: ui.x, y: ui.y, z: ui.zoom, p: l.map(q => ({ x: q.x, y: q.y })) }; };
-    v.addEventListener('pointerdown', e => { ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) ui.moved = false; snap(); });
-    v.addEventListener('pointermove', e => {
-      if (!ps.has(e.pointerId) || !start) return;
-      ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const l = [...ps.values()], r = v.getBoundingClientRect();
-      if (l.length === 1) {
-        const dx = l[0].x - start.p[0].x, dy = l[0].y - start.p[0].y;
-        if (!ui.moved && Math.hypot(dx, dy) < 6) return;
-        if (!ui.moved) { ui.moved = true; try { v.setPointerCapture(e.pointerId); } catch { /* 使えない端末 */ } }
-        ui.free = true; ui.x = start.x + dx; ui.y = start.y + dy; place();
-      } else if (l.length === 2 && start.p.length === 2) {
-        ui.moved = true;
-        const d0 = Math.hypot(start.p[0].x - start.p[1].x, start.p[0].y - start.p[1].y) || 1, d1 = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y);
-        const cx = (l[0].x + l[1].x) / 2 - r.left, cy = (l[0].y + l[1].y) / 2 - r.top;
-        zoomTo(start.z * d1 / d0, cx, cy, { x: start.x, y: start.y, z: start.z });
-      }
-    });
-    const up = e => { ps.delete(e.pointerId); if (ps.size) snap(); else start = null; };
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => v.addEventListener(t, up));
-    v.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = v.getBoundingClientRect(); zoomTo(ui.zoom * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-    v.addEventListener('focusin', e => { const n = e.target.closest('.node'); if (n) reveal(n.dataset.id, 0); });
+    if (PN.app.mapFocus) { ui.focus = PN.app.mapFocus; PN.app.mapFocus = null; paint(); reveal(); PN.ui.focus(el('mpanel'), 'mp-title'); return; }
+    paint();
   }
-  function zoomTo(z, cx, cy, from) {
-    const f = from || { x: ui.x, y: ui.y, z: ui.zoom }, v = view();
-    z = Math.max(0.5, Math.min(2, z));
-    if (cx === undefined) { cx = v.clientWidth / 2; cy = v.clientHeight / 2; }
-    ui.free = true; ui.x = cx - (cx - f.x) * z / f.z; ui.y = cy - (cy - f.y) * z / f.z; ui.zoom = z; place();
+  function pick(id) {
+    const was = ui.focus;
+    ui.focus = id && id !== was ? id : null;
+    paint(); reveal();
+    if (ui.focus) PN.ui.focus(el('mpanel'), 'mp-title'); else if (was) PN.ui.focus(el('mapview'), 'map-' + was);
   }
-  // 箱が見える所まで動かす。right は、右側の板でかくれる幅
-  function reveal(id, right) {
-    const v = view(), b = boxOf(id, ui.gap), z = ui.zoom, W = v.clientWidth - right, x = ui.x + b.x * z, y = ui.y + b.y * z;
-    let dx = 0, dy = 0;
-    if (x + BW * z > W - 16) dx = W - 16 - (x + BW * z);
-    if (x + dx < 8) dx = 8 - x;
-    if (y + BH * z > v.clientHeight - 8) dy = v.clientHeight - 8 - (y + BH * z);
-    if (y + dy < 8) dy = 8 - y;
-    if (dx || dy) { ui.free = true; ui.x += dx; ui.y += dy; place(true); }
-  }
-  function act(name, el) {
-    if (name === 'map-open') {
-      if (ui.moved) { ui.moved = false; return true; }
-      const back = { x: ui.x, y: ui.y, free: ui.free };
-      ui.focus = el.dataset.id; redraw(); reveal(ui.focus, Math.min(520, root.innerWidth));
-      PN.dict.openOverlay(ui.focus, { from: 'map', onClose() { Object.assign(ui, back, { focus: null }); redraw(); place(true); } });
-      return true;
-    }
-    if (name === 'map-legend') { // せまい画面で、線の説明を開く・閉じる
-      ui.legend = !ui.legend; el.setAttribute('aria-expanded', String(ui.legend));
-      root.document.getElementById('maplegend').classList.toggle('open', ui.legend);
-      return true;
-    }
-    if (name === 'map-zoom') { zoomTo(ui.zoom + 0.25 * Number(el.dataset.v)); return true; }
-    if (name === 'map-fit') { const v = view(), s = sizeOf(ui.gap); ui.zoom = Math.max(0.5, Math.min(1, v.clientWidth / s.w, v.clientHeight / s.h)); ui.free = false; place(true); return true; }
-    if (name === 'map-grade') { ui.grade = Number(el.dataset.v); ui.unit = ''; PN.app.render(); return true; }
+  function act(name, t) {
+    if (name === 'map-pick') { pick(t.dataset.id); return true; }
+    if (name === 'map-clear') { if (ui && ui.focus) pick(null); return true; }
+    if (name === 'map-dict') { PN.dict.openOverlay(t.dataset.id, { from: 'map' }); return true; }
+    if (name === 'map-grade') { ui = { grade: Number(t.dataset.v), unit: '', focus: null }; PN.app.render(); return true; }
     return false;
   }
-  const change = (name, v) => { if (name === 'map-unit') { ui.unit = v; redraw(); } };
+  const change = (name, v) => { if (name === 'map-unit') { ui.unit = v; ui.focus = null; paint(); } };
   const reset = () => { ui = null; };
 
-  PN.map = { render, routes, crossings, page, mount, act, change, reset };
+  PN.map = { geom, linesFor, crossings, tangles, render, panel, page, mount, act, change, reset };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,6 +7,7 @@
   const PN = root.PN = root.PN || {};
   /*
    * 進め方。並びは、次の一歩の順（後ろほど先）
+   *   tab: ホームの切りかえに出す、短い名前
    *   mode: 問題の始めのモード　order: 'star' は★の少ない順、'random' は順不同　stars: 出す★（無ければ全部）
    *   goal: この状態（1 見た／2 ヒントあり／3 えらんでできた）になったら、その問題は後回し
    *   autoHint: まちがえたときに、ヒントを自動で出すか　pickup: 「おすすめ」を付けるコース
@@ -14,15 +15,15 @@
    */
   PN.wayData = [
     {
-      id: 'look', name: 'まずは見てみる', who: 'はじめて・|まだ不安な人に', desc: '証明が|1行ずつ|できていくのを|見ます。', art: 'look',
+      id: 'look', name: 'まずは見てみる', tab: '見てみる', who: 'はじめて・|まだ不安な人に', desc: '証明が|1行ずつ|できていくのを|見ます。', art: 'look',
       mode: 'watch', order: 'star', goal: 1, autoHint: true, suggest: null
     },
     {
-      id: 'make', name: 'いっしょに作る', who: '少し|わかってきた人に', desc: '穴をえらんで|証明を作ります。|つまずいたら|ヒントが出ます。', art: 'make',
+      id: 'make', name: 'いっしょに作る', tab: 'いっしょに|作る', who: '少し|わかってきた人に', desc: '穴をえらんで|証明を作ります。|つまずいたら|ヒントが出ます。', art: 'make',
       mode: 'select', order: 'star', stars: [1, 2], goal: 3, autoHint: true, suggest: { seen: 2, hinted: 1, done: 1 }
     },
     {
-      id: 'try', name: 'チャレンジする', who: '自分の力を|ためしたい人に', desc: 'むずかしめの問題に|取り組みます。|ヒントは、|自分で押したときだけ|出ます。', art: 'try',
+      id: 'try', name: 'チャレンジする', tab: 'チャレンジ', who: '自分の力を|ためしたい人に', desc: 'むずかしめの問題に|取り組みます。|ヒントは、|自分で押したときだけ|出ます。', art: 'try',
       mode: 'select', order: 'random', stars: [2, 3], goal: 3, autoHint: false, pickup: 'mix', suggest: { done: 3 }
     }
   ];

@@ -60,17 +60,47 @@
     m('cong-angle', 'sim-angle', 'どちらも、対応する角は等しい。')
   ];
 
-  // 段（上から）ごとの並び（左から）
-  const rows = [
-    ['straight-angle', 'corr', 'common-side', 'def-isosceles', 'def-congruent', 'common-angle', 'hyp'],
-    ['vertical', 'cong-asa', 'cong-sas', 'cong-side', 'cong-angle', 'cong-sss'],
-    ['alt', 'def-parallelogram', 'base-angles', 'def-similar', 'sim-aa', 'sim-sas', 'sim-sss'],
-    ['triangle-sum', 'pg-side', 'def-right-triangle', 'sim-angle', 'sim-ratio', 'radius', 'def-inscribed'],
-    ['parallel-cond', 'pg-diag', 'right-rha', 'isosceles-cond', 'triangle-ratio', 'arc'],
-    ['right-rhs', 'semicircle']
+  // まとまり（帯）。どの項目も、ちょうど1つに入る
+  const bands = [
+    { id: 'any', name: 'いつでも使う', items: ['hyp', 'common-side', 'common-angle'] },
+    { id: 'angle', name: '角と平行線', items: ['straight-angle', 'vertical', 'corr', 'alt', 'triangle-sum', 'parallel-cond'] },
+    { id: 'cong', name: '合同', items: ['def-congruent', 'cong-side', 'cong-angle', 'cong-sss', 'cong-sas', 'cong-asa'] },
+    { id: 'tri', name: '三角形', items: ['def-isosceles', 'base-angles', 'isosceles-cond', 'def-right-triangle', 'right-rha', 'right-rhs'] },
+    { id: 'quad', name: '四角形', items: ['def-parallelogram', 'pg-side', 'pg-diag'] },
+    { id: 'sim', name: '相似', items: ['def-similar', 'sim-ratio', 'sim-angle', 'sim-sss', 'sim-sas', 'sim-aa', 'triangle-ratio'] },
+    { id: 'circle', name: '円', items: ['radius', 'def-inscribed', 'arc', 'semicircle'] }
   ];
-  const layout = {};
-  rows.forEach((ids, row) => ids.forEach((id, col) => { layout[id] = { row, col }; }));
+  // 図の札に出す、短い言い方（帯の見出しと合わせて読む）。「|」は折り返す所
+  const short = {
+    hyp: '仮定', 'common-side': '共通な辺', 'common-angle': '共通な角',
+    'straight-angle': '一直線の|角は180°', vertical: '対頂角は|等しい', corr: '同位角は|等しい', alt: '錯角は|等しい', 'triangle-sum': '内角の和は|180°', 'parallel-cond': '平行線に|なる条件',
+    'def-congruent': '合同の定義', 'cong-side': '対応する|辺は等しい', 'cong-angle': '対応する|角は等しい', 'cong-sss': '3組の辺', 'cong-sas': '2組の辺と|その間の角', 'cong-asa': '1組の辺と|その両端の角',
+    'def-isosceles': '二等辺三角形|の定義', 'base-angles': '底角は|等しい', 'isosceles-cond': '二等辺三角形|になる条件', 'def-right-triangle': '直角三角形|と斜辺', 'right-rha': '斜辺と|1つの鋭角', 'right-rhs': '斜辺と|他の1辺',
+    'def-parallelogram': '平行四辺形|の定義', 'pg-side': '対辺は|等しい', 'pg-diag': '対角線は|中点で交わる',
+    'def-similar': '相似の定義', 'sim-ratio': '対応する辺の|比は等しい', 'sim-angle': '対応する|角は等しい', 'sim-sss': '3組の|辺の比', 'sim-sas': '2組の辺の比|とその間の角', 'sim-aa': '2組の角', 'triangle-ratio': '三角形と|比の定理',
+    radius: '円の半径は|等しい', 'def-inscribed': '円周角と|中心角', arc: '同じ弧の|円周角は等しい', semicircle: '半円の|円周角は90°'
+  };
 
-  PN.mapData = { edges, layout };
+  // 段（上から）ごとの並び（左から。null は空き）。「導く」は、必ず上の段から下の段へ
+  const place = rows => { const o = {}; rows.forEach((ids, row) => ids.forEach((id, col) => { if (id) o[id] = { row, col }; })); return o; };
+  const layout = place([ // 広い画面: 帯を横にもならべる
+    ['straight-angle', 'def-congruent', 'cong-sss', 'sim-sss', 'def-similar', 'hyp'],
+    ['vertical', 'cong-side', 'cong-sas', 'sim-sas', 'sim-ratio', 'common-side'],
+    ['corr', 'cong-angle', 'cong-asa', 'sim-aa', 'sim-angle', 'common-angle'],
+    ['alt', 'def-isosceles', null, null, 'triangle-ratio', 'radius'],
+    ['triangle-sum', 'base-angles', 'def-right-triangle', 'def-parallelogram', null, 'def-inscribed'],
+    ['parallel-cond', 'isosceles-cond', 'right-rha', 'pg-side', null, 'arc'],
+    [null, null, 'right-rhs', 'pg-diag', null, 'semicircle']
+  ]);
+  const narrow = place([ // せまい画面: 帯をたてにならべる
+    ['hyp', 'common-side', 'common-angle'],
+    ['straight-angle', null, 'corr'], ['vertical', null, null], ['alt', null, null], ['triangle-sum', null, 'parallel-cond'],
+    ['def-congruent', 'cong-sss', 'cong-sas'], ['cong-side', 'cong-angle', 'cong-asa'],
+    ['def-isosceles', null, 'def-right-triangle'], ['base-angles', null, 'right-rha'], ['isosceles-cond', null, 'right-rhs'],
+    ['def-parallelogram', null, null], ['pg-side', null, null], ['pg-diag', null, null],
+    ['def-similar', 'sim-sss', 'sim-sas'], ['sim-ratio', 'sim-angle', 'sim-aa'], ['triangle-ratio', null, null],
+    ['radius', null, 'def-inscribed'], ['arc', null, null], ['semicircle', null, null]
+  ]);
+
+  PN.mapData = { edges, layout, narrow, bands, short };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -17,7 +17,7 @@
   }
   let store = createStore(() => root.localStorage);
 
-  const fresh = () => ({ v: VERSION, scope: null, problems: {}, items: {}, rounds: {}, current: null, way: null, mode: null, lastPid: null });
+  const fresh = () => ({ v: VERSION, scope: null, problems: {}, items: {}, rounds: {}, current: null, way: null, course: null, mode: null, lastPid: null });
   const freshProblem = () => ({ best: 0, hintLast: null, hintPrev: null, nSelect: 0, nWatch: 0, doneIn: [] });
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -27,6 +27,7 @@
     if (!isObj(d) || d.v !== VERSION) return s;
     if (PN.terms.SCOPES.some(x => x.id === d.scope)) s.scope = d.scope;
     if (PN.wayData.some(w => w.id === d.way)) s.way = d.way;
+    if (PN.courseData.some(c => c.id === d.course && c.pick === 'random')) s.course = d.course;
     if (d.mode === 'watch' || d.mode === 'select') s.mode = d.mode;
     if (typeof d.lastPid === 'string') s.lastPid = d.lastPid;
     if (isObj(d.problems)) for (const [id, r] of Object.entries(d.problems)) {
