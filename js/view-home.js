@@ -8,7 +8,7 @@
   const M = PN.model, C = PN.course, T = PN.terms, U = PN.ui, esc = U.esc;
 
   const star = '<em class="rcm">おすすめ</em>';
-  let menu = false; // 「習った範囲」を開いているか
+  let menu = null; // 「習った範囲」の板。{ want: 押した内容（「変える」から開いたときは null） }。閉じていれば null
   const countBest = (st, n) => M.problems().filter(P => C.bestOf(st, P.id) === n).length;
 
   /* ---------- クリアの目安 ---------- */
@@ -26,43 +26,41 @@
 
   /* ---------- ホームの部品 ---------- */
   // 小さな切りかえの1つ。note は、名前の下の小さな字
-  const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" ${o.lock ? 'data-lock aria-haspopup="dialog"' : `aria-pressed="${on}"`}${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${U.phrase(o.note)}</small>` : ''}</button>`;
-  // lock: いまの「習った範囲」では使えない内容。うすく見せるが、押せる（押すと、使えるようにする方法が出る）
+  const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" ${o.lock ? 'data-lock aria-haspopup="dialog"' : `aria-pressed="${on}"`}${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${o.note}</small>` : ''}</button>`;
+  // lock: まだ習っていない内容。うすく見せるが、押せる（押すと、「習った範囲」の板が開く）
   function courseTab(c, st, now, way) {
     const lock = !C.isOpen(c, st.scope), off = !lock && !C.pool(c, st.scope).length;
-    return tab('course', c.id, c.name, c === now, { lock, off, star: !lock && !off && way.pickup === c.id, note: lock ? '習った範囲を|変えると使えます' : off ? 'まだありません' : '' });
-  }
-  async function unlock(c) {
-    const ok = T.SCOPES.filter(s => C.isOpen(c, s.id)).map(s => `「${s.tab}」`).join('か');
-    if (!await PN.app.ask(`${c.name}は、「習った範囲」を${ok}にすると使えます。\n合同のクリアとは関係ありません。`, { title: `${c.name}を使うには`, okLabel: '習った範囲を変える', cancelLabel: 'やめる' })) return;
-    menu = true; PN.app.render(); toStart('scope-' + c.minScope);
+    return tab('course', c.id, c.name, c === now, { lock, off, star: !lock && !off && way.pickup === c.id, note: lock ? `${esc(T.SCOPES.find(s => s.id === c.minScope).tab)}を習ったら<span>えらべます</span>` : off ? 'まだありません' : '' });
   }
   const toStart = fid => { if (root.document) U.focus(root.document.getElementById('app'), fid); };
   const link = (act, v, ic, name) => `<button type="button" class="btn" data-act="${act}"${v ? ` data-v="${v}"` : ''} data-fid="entry-${ic}">${U.icon(ic, 20)}${name}</button>`;
-  function scopeMenu(st) {
-    const s = T.SCOPES.find(x => x.id === st.scope);
-    return `<div class="scope"><button type="button" class="btn scope-b" data-act="scope-open" data-fid="scope-open" aria-expanded="${menu}"><small>習った範囲</small>${esc(s.tab)}${U.icon('down', 16)}</button>${menu ? `<div class="scope-x" data-act="scope-close"></div>
-      <div class="card scope-m" role="group" aria-label="習った範囲">${T.SCOPES.map(x => `<button type="button" data-act="scope" data-v="${x.id}" data-fid="scope-${x.id}" aria-pressed="${x === s}">${x === s ? U.icon('check', 18) : ''}<small>${x.grade}</small>${esc(x.short)}</button>`).join('')}</div>` : ''}</div>`;
+  // 内容の切りかえのすぐ上に出す、いまの「習った範囲」
+  const scopeRow = st => `<p class="scope-r"><span>習った範囲：<b>${esc(T.SCOPES.find(x => x.id === st.scope).short)}</b></span><button type="button" class="btn scope-b" data-act="scope-open" data-fid="scope-open" aria-haspopup="dialog" aria-label="習った範囲を変える">変える</button></p>`;
+  // 「習った範囲」の板。開いている間は、うしろを押せなくする（inert）
+  function scopeBoard(st) {
+    return `<div class="scope"><div class="scope-x" data-act="scope-close"></div><div class="card scope-m" role="dialog" aria-modal="true" aria-labelledby="scope-t"><h2 id="scope-t">どこまで習いましたか？</h2><p>${U.phrase('相似まで習っていれば、|相似と混合がえらべます。')}</p>
+      ${T.SCOPES.map(x => `<button type="button" class="scope-i" data-act="scope" data-v="${x.id}" data-fid="scope-${x.id}" aria-pressed="${x.id === st.scope}">${x.id === st.scope ? U.icon('check', 18) : ''}<small>${x.grade}</small>${esc(x.short)}</button>`).join('')}
+      <button type="button" class="btn text" data-act="scope-close" data-fid="scope-close">やめる</button></div></div>`;
   }
 
   function home() {
     const st = PN.app.state, first = !st.scope;
     const bg = '<svg class="home-bg" width="700" height="560" viewBox="0 0 700 560" aria-hidden="true"><path d="M150 540L330 228 510 540z"/><path d="M180 545L440 95 700 545z"/></svg>';
-    const head = `<header class="home-h"><h1>証明ナビ</h1>${first ? '' : scopeMenu(st)}</header>`;
+    const head = `<header class="home-h"><h1>証明ナビ</h1></header>`, back = menu ? ' inert' : '';
     if (first) return `<div class="page home">${bg}${head}<section class="ask-scope"><h2>どこまで習いましたか？</h2><div class="scope-cards">${T.SCOPES.map(s =>
       `<button type="button" class="card scope-card" data-act="scope" data-v="${s.id}" data-fid="scope-${s.id}"><small>${s.grade}</small><b>${esc(s.short)}</b><span>${esc(s.sub)}</span></button>`).join('')}</div><p>あとから変えられます</p></section></div>`;
     const way = C.nowWay(st), rec = C.recommend(st), c = C.nowCourse(st), g = goalMark(c, st);
-    return `<div class="page home">${bg}${head}<section class="hero" aria-label="練習を始める">
+    return `<div class="page home">${bg}${head}<section class="hero" aria-label="練習を始める"${back}>
       <button type="button" class="hero-go" data-act="start" data-fid="start"><b>${Object.keys(st.problems).length ? 'つづきから' : 'はじめる'}</b><span>${esc(c.name)} ・ ${esc(way.name)}</span></button>
       <p class="goal-row">${g.marks}${g.text}</p>
       <div class="hts" role="group" aria-label="進め方">${PN.wayData.map(w => tab('way', w.id, w.tab, w === way, { star: w === rec })).join('')}</div>
       <p class="way-d">${U.phrase(way.who + '。|' + way.desc)}</p>
-      <div class="hts" role="group" aria-label="内容">${PN.courseData.filter(x => x.pick === 'random').map(x => courseTab(x, st, c, way)).join('')}</div>
+      <div class="scoped">${scopeRow(st)}<div class="hts" role="group" aria-label="内容">${PN.courseData.filter(x => x.pick === 'random').map(x => courseTab(x, st, c, way)).join('')}</div></div>
       <button type="button" class="btn text" data-act="course" data-v="pick" data-fid="pick">問題を自分でえらぶ</button></section>
-      <nav class="home-f" aria-label="ほかのページ">${link('go', '#/guide', 'parts', '証明のつくり')}${link('go', '#/dict', 'book', '辞書')}${link('go', '#/map', 'map', '相関図')}${link('record', '', 'check', '自分の記録')}</nav></div>`;
+      <nav class="home-f" aria-label="ほかのページ"${back}>${link('go', '#/guide', 'parts', '証明のつくり')}${link('go', '#/dict', 'book', '辞書')}${link('go', '#/map', 'map', '相関図')}${link('record', '', 'check', '自分の記録')}</nav>${menu ? scopeBoard(st) : ''}</div>`;
   }
   // 開いたとき、最初に選ばれているのは主役のボタン
-  const mount = () => { menu = false; U.focus(root.document.getElementById('app'), 'start'); };
+  const mount = () => { if (menu) { menu = null; PN.app.render(); } U.focus(root.document.getElementById('app'), 'start'); };
 
   /* ---------- 自分の記録（まん中の板） ---------- */
   function recordText(st) {
@@ -105,12 +103,18 @@
 
   function act(name, el) {
     const v = el && el.dataset.v, app = PN.app, st = app.state;
-    if (name === 'scope') { st.scope = v; menu = false; app.save(); app.render(); toStart('start'); return true; }
-    if (name === 'scope-open') { menu = !menu; app.render(); if (menu) toStart('scope-' + st.scope); return true; }
-    if (name === 'scope-close') { if (menu) { menu = false; app.render(); toStart('scope-open'); } return true; }
+    const openBoard = want => { menu = { want }; app.render(); toStart('scope-' + st.scope); };
+    if (name === 'scope') { // 押した内容が使える範囲なら、それをえらぶ。使えなくなった内容は、えらんだままにしない
+      const want = menu && menu.want; menu = null; st.scope = v;
+      if (want && C.isOpen(C.course(want), v)) { st.course = want; st.current = null; }
+      if (st.course && !C.isOpen(C.course(st.course), v)) { st.course = null; st.current = null; }
+      app.save(); app.render(); toStart('start'); return true;
+    }
+    if (name === 'scope-open') { openBoard(null); return true; }
+    if (name === 'scope-close') { if (menu) { const to = menu.want ? 'course-' + menu.want : 'scope-open'; menu = null; app.render(); toStart(to); } return true; }
     if (name === 'way') { st.way = v; st.current = null; app.save(); app.render(); return true; }
     if (name === 'course' && v === 'pick') { st.way = C.nowWay(st).id; app.save(); app.go('#/list'); return true; }
-    if (name === 'course' && !C.isOpen(C.course(v), st.scope)) { unlock(C.course(v)); return true; }
+    if (name === 'course' && !C.isOpen(C.course(v), st.scope)) { openBoard(v); return true; }
     if (name === 'course') { st.course = v; st.current = null; app.save(); app.render(); return true; }
     if (name === 'start') {
       const c = C.nowCourse(st);

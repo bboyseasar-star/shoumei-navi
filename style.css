@@ -107,12 +107,16 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 .home .home-bg{position:absolute;right:0;bottom:0;fill:none;stroke:var(--primary);stroke-width:2;opacity:.06}
 .home-h{min-height:48px;flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}
 .home-h h1{font-size:32px;line-height:44px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
-/* 習った範囲: 右上の小さなボタンと、押したときの一覧 */
-.scope{position:relative}.scope-b{gap:8px}.scope-b small{font-size:13px;font-weight:400;color:var(--muted)}
-.scope-x{position:fixed;inset:0;z-index:1}
-.scope-m{position:absolute;right:0;top:calc(100% + 6px);z-index:2;width:280px;padding:6px;box-shadow:var(--sh-up)}.enter .scope-m{animation:none}
-.scope-m button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px 0 38px;border:0;border-radius:var(--r-btn);background:none;font-weight:700;text-align:left}
-.scope-m button:hover,.scope-m button[aria-pressed=true]{background:var(--primary-soft)}.scope-m .ic{margin:0 -4px 0 -22px;color:var(--primary)}.scope-m small{font-size:13px;color:var(--muted)}
+/* 習った範囲: 内容の切りかえと同じかたまりの、上の行。「変える」の押せる高さは44 */
+.scoped{width:100%;padding:4px;border-radius:var(--r-main);background:var(--primary-soft)}.scoped .hts{padding:0;background:none}
+.scope-r{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 14px;font-size:15px;line-height:22px}
+.scope-b{position:relative;min-height:36px;padding:0 14px;font-size:14px}.scope-b::before{content:'';position:absolute;inset:-6px -4px}
+/* 範囲の板（まん中） */
+.home>.scope{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px}.scope-x{position:absolute;inset:0;background:rgba(20,38,43,.45)}
+.scope-m{position:relative;width:100%;max-width:400px;padding:18px 16px 8px;box-shadow:var(--sh-up)}.enter .scope-m{animation:none}
+.scope-m h2{font-size:var(--fs-h2);line-height:28px;padding:0 8px}.scope-m p{padding:2px 8px 10px;font-size:15px;line-height:22px}.scope-m>.btn{display:flex;margin:4px 0 0 auto}
+.scope-i{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;margin-top:4px;padding:0 12px 0 38px;border:1.5px solid var(--line);border-radius:var(--r-btn);background:none;font-weight:700;text-align:left}
+.scope-i:hover,.scope-i[aria-pressed=true]{background:var(--primary-soft);border-color:var(--primary)}.scope-i .ic{margin:0 -4px 0 -22px;color:var(--primary)}.scope-i small{font-size:13px;color:var(--muted)}
 /* 主役のボタン。その下に、小さな切りかえ */
 .hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:520px;margin:0 auto}
 .hero-go{display:grid;justify-items:center;gap:2px;width:100%;padding:22px 16px 20px;border:0;border-radius:var(--r-sheet);background:var(--primary);color:#fff;box-shadow:var(--sh-up);transition:transform var(--t-base),background var(--t-base)}
@@ -122,7 +126,7 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 .hts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;padding:4px;border-radius:var(--r-main);background:var(--primary-soft)}
 .ht{position:relative;display:grid;align-content:center;justify-items:center;min-height:46px;padding:2px 4px;border:0;border-radius:var(--r-btn);background:none;color:var(--primary-deep);font-size:16px;line-height:20px;transition:background var(--t-base)}
 .ht[aria-pressed=true]{background:var(--primary);color:#fff}.ht:hover:not(:disabled):not([aria-pressed=true]){background:var(--paper)}
-.ht small{font-size:13px;line-height:17px}.ht:disabled,.ht[data-lock]{color:var(--muted)}.ht:disabled b,.ht[data-lock] b{opacity:.75}
+.ht small{font-size:13px;line-height:17px}.ht:disabled,.ht[data-lock]{color:var(--muted)}.ht[data-lock]{border:1.5px dashed var(--control)}
 /* おすすめの印。切りかえの上のふちに重ねる */
 .rcm{position:absolute;top:-14px;left:50%;transform:translateX(-50%);height:18px;padding:0 8px;border-radius:9px;background:var(--accent);color:var(--ink);font-size:12px;line-height:18px;font-weight:700;font-style:normal;white-space:nowrap}
 .way-d{min-height:44px;margin:8px 0 22px;font-size:15px;line-height:22px;text-align:center}
@@ -572,7 +576,7 @@ button.hole:hover{background:var(--primary-soft)}
   .g-cmp{--bar-h:88px}.g-msg{font-size:13px;line-height:18px}.g-bar .btn{padding:0 10px}
   .g-foot{column-gap:6px;font-size:12px}.g-foot>div{flex-direction:column;align-items:stretch;gap:3px;padding:4px 6px}.g-verdict span{margin:0}.g-verdict i{flex:1;padding:1px 2px;text-align:center}.g-gauge{flex:none}
   .sheet-h{height:auto;min-height:56px;flex-wrap:wrap;padding:6px 12px}.dict-page .top-r{flex-wrap:wrap}.dict-page .search{flex-basis:100%}
-  .home-h h1{font-size:24px}.scope-b{padding:0 10px;gap:4px;font-size:14px}.hero-go b{font-size:30px;line-height:40px}
+  .home-h h1{font-size:24px}.ht small span{display:none}.hero-go b{font-size:30px;line-height:40px}
   .home-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ht{font-size:15px}
   .work .chips .btn{white-space:normal;text-align:left;max-width:100%;padding:2px 12px}.sent{min-width:0}
   .d-next .btn{flex:1 1 40%;padding:0 8px}.d-next .btn.primary{flex-basis:100%}
