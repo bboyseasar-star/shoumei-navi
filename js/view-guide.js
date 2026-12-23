@@ -149,7 +149,7 @@
   // over: 問題の途中の板の中（ほかの画面へ行くボタンを出さない）
   function body(over) {
     S.from = meter();
-    return `<div class="guide-in${over ? ' over' : ''}"><p class="g-lead">${esc(D.lead)}${pid === D.pid ? '' : `<br><b>${esc(D.spareNote)}</b>`}</p><p class="sr g-live" role="status"></p><section class="g-main" aria-label="2つの話を組み立てる">${mainHtml()}</section><p class="g-words">${esc(D.words)}</p>
+    return `<div class="guide-in${over ? ' over' : ''}"><p class="g-lead">${pid === D.pid ? esc(D.lead) : `<b>${esc(D.spareNote)}</b>`}</p><p class="sr g-live" role="status"></p><section class="g-main" aria-label="2つの話を組み立てる">${mainHtml()}</section><p class="g-words">${esc(D.words)}</p>
       <section class="card g-diff"><h2>${esc(D.diffTitle)}</h2><dl>${D.diff.map(d => `<div><dt>${esc(d.name)}</dt>${d.texts.map(t => `<dd>${esc(t)}</dd>`).join('')}</div>`).join('')}</dl></section>
       <section class="card g-game" aria-label="${esc(D.game.title)}">${gameHtml()}</section>
       ${over ? '' : `<section class="g-end"><p>${esc(D.end)}</p><div class="chips"><button type="button" class="btn primary" data-act="go" data-v="#/q/${D.pid}" data-fid="guide-try">この証明を作ってみる</button>${U.btn('home', 'ホームへ')}</div></section>`}</div>`;

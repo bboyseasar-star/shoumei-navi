@@ -75,7 +75,6 @@
     const a = doc().activeElement, d = doc().createElement('dialog');
     sheet = Object.assign({ q: '', kind: 'all', id: M.dict(id) ? id : null, dlg: d, back: a && a.closest('[data-fid]') ? a.closest('[data-fid]').dataset.fid : null }, opt);
     d.className = 'sheet' + (sheet.from === 'map' ? ' narrow' : '');
-    d.setAttribute('aria-label', sheet.guide ? PN.guideData.title : '辞書');
     if (sheet.guide) PN.guide.reset();
     d.innerHTML = '<div class="sheet-in"></div>';
     doc().getElementById('overlay').append(d);
@@ -85,7 +84,11 @@
     if (d.showModal) d.showModal(); else { d.setAttribute('open', ''); d.classList.add('plain'); doc().getElementById('app').inert = true; }
     U.focus(d, sheet.guide ? 'guide-next' : sheet.id ? 'dict-title' : 'dict-q');
   }
-  function draw() { U.setHTML(sheet.dlg.firstChild, sheetHtml()); }
+  function draw() {
+    sheet.dlg.classList.toggle('wide', !!sheet.guide); // 「証明のつくり」は、ページと同じならびが入る大きな板
+    sheet.dlg.setAttribute('aria-label', sheet.guide ? PN.guideData.title : '辞書');
+    U.setHTML(sheet.dlg.firstChild, sheetHtml());
+  }
   function close() {
     if (!sheet) return;
     const s = sheet; sheet = null;
