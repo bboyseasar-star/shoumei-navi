@@ -204,13 +204,18 @@
   /* ---------- 証明欄 ---------- */
   const keyOf = l => (l.key === 'decl' ? 'tri' : l.key);
   const isNew = key => (V.news.includes(key) ? ' fresh' : '');
-  function rowHtml(l, S, live) {
-    const k = keyOf(l), sawn = S.h4.includes(k), again = S.redone.some(r => r.key === k && r.ok);
+  // 1行の文。live なら、理由の所を押すと辞書が開く
+  function textHtml(l, live) {
     const link = (p, i) => l.dictIds.length && !p.expr && !(l.key === 'cond' && !i) && p.text.length > 1;
     // 式のすぐ後の「。」は、式と同じかたまりに入れる（句点だけが次の行に落ちないように）
     const dot = i => l.parts[i] && l.parts[i].text === '。';
-    const text = l.parts.map((p, i) => (p.expr ? `<span class="expr">${esc(p.text)}${dot(i + 1) ? '。' : ''}</span>` : i && dot(i) && l.parts[i - 1].expr ? ''
+    return l.parts.map((p, i) => (p.expr ? `<span class="expr">${esc(p.text)}${dot(i + 1) ? '。' : ''}</span>` : i && dot(i) && l.parts[i - 1].expr ? ''
       : link(p, i) ? `<span class="rs"${live ? ` role="button" tabindex="0" data-act="dict-open" data-id="${l.dictIds[0]}" data-fid="rs-${l.key}-${i}"` : ''}>${nb(p.text)}</span>` : `<span>${nb(p.text)}</span>`)).join('');
+  }
+  // 押せない1行（「証明のつくり」のページでも使う）
+  const lineHtml = l => `<div class="row${l.key === 'rel' ? ' only' : ''}"><div class="rt">${textHtml(l, false)}</div>${l.no ? `<span class="no ${PN.fig.evClass(l.no)}"><i>${l.no}</i></span>` : ''}</div>`;
+  function rowHtml(l, S, live) {
+    const k = keyOf(l), sawn = S.h4.includes(k), again = S.redone.some(r => r.key === k && r.ok), text = textHtml(l, live);
     const no = l.no ? `<${live ? `button type="button" data-act="row" data-v="${l.key}" data-fid="row-${l.key}" aria-label="${l.no}番の印を図で見る"` : 'span'} class="no ${PN.fig.evClass(l.no)}"><i>${l.no}</i></${live ? 'button' : 'span'}>` : '';
     const tag = sawn && S.phase !== 'done' ? `<span class="h4tag${again ? ' ok' : ''}">${again ? U.icon('check', 14) + 'もう一度できた' : 'ヒントで表示'}</span>` : '';
     return `<div class="row${l.key === 'rel' ? ' only' : ''}${sawn && !again && S.phase !== 'done' ? ' h4' : ''}${V.hot === l.key ? ' hot' : ''}${live ? isNew(l.key) : ''}"><div class="rt">${text}</div>${tag}${no}</div>`;
@@ -433,5 +438,5 @@
   const busy = () => !!V && !V.done && F.progressed(V.S);
   function close() { if (V) root.clearTimeout(V.timer); X.stop(); V = null; }
 
-  PN.problem = { open, render, mount, act, busy, close, _view: () => V, _cond: condHtml, _fig: figHtml, _proof: proofHtml };
+  PN.problem = { open, render, mount, act, busy, close, lineHtml, _view: () => V, _cond: condHtml, _fig: figHtml, _proof: proofHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -56,16 +56,19 @@
     const d = M.dict(id);
     page.id = d ? d.id : null;
     const pick = d || (root.innerWidth > 900 ? found(page)[0] : null);
-    return `<div class="page dict-page${d ? ' has-item' : ''}">${U.topbar('辞書', search(page) + U.btn('go', U.icon('map', 18) + '相関図を見る', 'data-v="#/map"'), { act: 'back', text: 'もどる' })}
+    return `<div class="page dict-page${d ? ' has-item' : ''}">${U.topbar('辞書', search(page) + `<button type="button" class="btn" data-act="go" data-v="#/guide" data-fid="to-guide">${U.icon('parts', 18)}証明のつくり</button>` + U.btn('go', U.icon('map', 18) + '相関図を見る', 'data-v="#/map"'), { act: 'back', text: 'もどる' })}
       <div class="dict-b"><nav class="card dlist" aria-label="項目">${filters(page)}<div class="drows" id="drows">${rows(Object.assign({}, page, { id: pick && pick.id }))}</div></nav>
       <div class="card dpane" id="dpane"><button type="button" class="btn to-list" data-act="go" data-v="#/dict" data-fid="to-list">${U.icon('back', 18)}一覧にもどる</button>${pick ? item(pick) : ''}</div></div></div>`;
   }
   function mount() { const r = doc().querySelector('.drow[aria-current]'); if (r) r.scrollIntoView({ block: 'nearest' }); }
 
   /* ---------- 重ねて開く板 ---------- */
+  // 「証明のつくり」には P01 の証明が全部出るので、その問題を解いている間は入口を出さない
+  const canGuide = () => { const v = sheet.from === 'problem' && PN.problem._view(); return !!v && v.P.id !== PN.guideData.pid; };
   function sheetHtml() {
-    const map = sheet.from === 'map';
-    return `<header class="sheet-h"><h2>辞書</h2>${sheet.id && !map ? U.btn('dict-list', U.icon('back', 18) + '一覧を見る') : ''}<button type="button" class="btn primary" data-act="dict-close" data-fid="dict-close">${map ? '閉じる' : '問題にもどる'}</button></header>
+    const map = sheet.from === 'map', close = `<button type="button" class="btn primary" data-act="dict-close" data-fid="dict-close">${map ? '閉じる' : '問題にもどる'}</button>`;
+    if (sheet.guide) return `<header class="sheet-h"><h2>${esc(PN.guideData.title)}</h2>${U.btn('dict-list', U.icon('back', 18) + '辞書')}${close}</header><div class="sheet-b" tabindex="0" role="region" aria-label="${esc(PN.guideData.title)}">${PN.guide.body(true)}</div>`;
+    return `<header class="sheet-h"><h2>辞書</h2>${!sheet.id && canGuide() ? U.btn('dict-guide', U.icon('parts', 18) + '証明のつくり') : ''}${sheet.id && !map ? U.btn('dict-list', U.icon('back', 18) + '一覧を見る') : ''}${close}</header>
       <div class="sheet-b">${sheet.id ? item(M.dict(sheet.id), true) : `<div class="sheet-f">${search(sheet)}${filters(sheet)}</div><div class="drows" id="srows">${rows(sheet)}</div>`}</div>`;
   }
   function openOverlay(id, opt) {
@@ -98,7 +101,8 @@
     switch (name) {
       case 'dict-item': if (inSheet) { sheet.id = el.dataset.id; draw(); sheet.dlg.querySelector('.sheet-b').scrollTop = 0; U.focus(sheet.dlg, 'dict-title'); } else PN.app.go('#/dict/' + el.dataset.id); return true;
       case 'dict-kind': v.kind = el.dataset.v; if (inSheet) draw(); else PN.app.render(); return true;
-      case 'dict-list': sheet.id = null; draw(); U.focus(sheet.dlg, 'dict-q'); return true;
+      case 'dict-guide': sheet.guide = true; PN.guide.reset(); draw(); U.focus(sheet.dlg, 'dict-list'); return true;
+      case 'dict-list': sheet.id = null; sheet.guide = false; draw(); U.focus(sheet.dlg, 'dict-q'); return true;
       case 'dict-close': close(); return true;
       case 'dict-map': PN.app.mapFocus = el.dataset.id; PN.app.go('#/map'); return true;
     }

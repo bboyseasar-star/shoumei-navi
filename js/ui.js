@@ -18,6 +18,7 @@
     merge: '<path d="M4 6c5 0 5 6 9 6M4 18c5 0 5-6 9-6h7M16.500 8.500L20 12l-3.500 3.500"/>',
     base: '<path d="M4 10h16M4 16h16"/>',
     map: '<rect x="8.500" y="3.500" width="7" height="5" rx="1.500"/><rect x="3" y="15.500" width="7" height="5" rx="1.500"/><rect x="14" y="15.500" width="7" height="5" rx="1.500"/><path d="M12 8.500V12M6.500 15.500V12h11v3.500"/>',
+    parts: '<path d="M4 5h9M4 10h16M4 15h16M4 20h9"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',

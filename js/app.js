@@ -65,6 +65,7 @@
       if (r.name === 'list') html = PN.home.list();
       else if (r.name === 'dict') { html = PN.dict.render(r.arg); mount = PN.dict.mount; }
       else if (r.name === 'map') { html = PN.map.page(); mount = PN.map.mount; }
+      else if (r.name === 'guide') { if (enter) PN.guide.reset(); html = PN.guide.render(); }
       else html = PN.home.home();
     }
     const box = el(), keep = [...doc.querySelectorAll('.drows,.plist')].map(x => x.scrollTop);
@@ -107,7 +108,7 @@
     if (name === 'home') { app.go('#/home'); return; }
     if (name === 'back') { app.go(parse(cur).name === 'q' && !app.state.scope ? '#/home' : BACK[parse(cur).name] || '#/home'); return; }
     if (name === 'start-anyway') { app.allowed = t.dataset.v; app.render(true); return; }
-    if (PN.dict.act(name, t) || PN.home.act(name, t)) return;
+    if (PN.dict.act(name, t) || PN.guide.act(name, t) || PN.home.act(name, t)) return;
     if (parse(cur).name === 'map') { PN.map.act(name, t); return; }
     PN.problem.act(name, t);
   }

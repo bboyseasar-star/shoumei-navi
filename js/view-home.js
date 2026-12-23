@@ -78,7 +78,7 @@
       <section class="ways" aria-label="進め方"><h2><i>1</i>いまの自分に合う進め方をえらぼう<small>${none ? 'はじめは' : 'いまは'}「${esc(rec.name)}」がおすすめです。どれをえらんでもかまいません</small></h2>
         <div class="way-g">${PN.wayData.map(w => wayCard(w, now, rec)).join('')}</div></section>
       <section class="courses" aria-label="内容"><h2><i>2</i>内容をえらぼう<small>押すと「${esc(now.name)}」で始まります</small></h2><div class="course-g">${PN.courseData.map(c => courseCard(c, st, now)).join('')}</div></section>
-      <aside class="home-r">${record(st)}${entry('#/dict', 'book', '辞書', '定義や定理を調べる')}${entry('#/map', 'map', '相関図', '定理のつながりを見る')}</aside></div></div>`;
+      <aside class="home-r">${record(st)}${entry('#/guide', 'parts', '証明のつくり', '組み立てを知る')}${entry('#/dict', 'book', '辞書', '定義や定理を調べる')}${entry('#/map', 'map', '相関図', '定理のつながりを見る')}</aside></div></div>`;
   }
 
   /* ---------- 問題一覧 ---------- */

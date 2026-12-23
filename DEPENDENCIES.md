@@ -23,6 +23,7 @@
 |`js/view-problem.js`|問題と完了の画面|
 |`js/view-dict.js`|辞書|
 |`js/view-map.js`|相関図|
+|`js/view-guide.js`|「証明のつくり」のページ|
 |`js/app.js`|起動・画面の切り替え・操作の受け取り|
-|`data/dict.js`・`data/map.js`・`data/courses.js`|辞書・相関図・コースのデータ|
+|`data/dict.js`・`data/map.js`・`data/courses.js`・`data/guide.js`|辞書・相関図・コース・「証明のつくり」のデータ|
 |`data/problems/`|問題のデータ（1問1ファイル）|
