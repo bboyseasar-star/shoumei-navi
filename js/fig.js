@@ -508,7 +508,10 @@
   }
   const colorOf = m => (m.no ? evClass(m.no) : m.role === 'row' ? 'c-ink' : 'c-given');
 
-  /* 図の全体。opt = {marks, glow:[辺・角・△], tris:[{v, name, slot}], plan, dim, idPrefix, fresh（いま決まった行の番号）, label} */
+  // 「見る」の、いま出た行の辺や角に引く、うすい色の帯（証明欄の、いまの行の帯と同じ色）
+  const curBand = q => (q.a ? lineEl(q.a, q.b, 'cur-ln') : sector(q.A, q.V, q.B, q.r + 9, 'cur-fan'));
+
+  /* 図の全体。opt = {marks, glow:[辺・角・△], tris:[{v, name, slot}], plan, dim, idPrefix, fresh（いま決まった行の番号）, cur（強くする行の番号）, label} */
   function svg(fig, L, opt) {
     const o = opt || {}, px = L.px, id = o.idPrefix || 'fig', marks = o.marks || [];
     const slots = L.plans[o.plan] || { badge: {}, tags: {}, chips: [], ratio: {} }, used = {};
@@ -532,7 +535,7 @@
     shape += L.segs.map(([a, b]) => lineEl(a, b, 'ln')).join('');
 
     marks.forEach(m => {
-      const cls = colorOf(m) + (o.fresh && m.no === o.fresh ? ' fresh' : '');
+      const now = !!o.cur && m.no === o.cur, cls = colorOf(m) + (now ? ' cur' : '') + (o.fresh && m.no === o.fresh ? ' fresh' : '');
       if (m.look === 'goalTag') {
         const b = L.goalTag;
         tagsTop += `<g class="gtag${m.done ? ' done' : ''}"><rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${b.h}" rx="8"/>${svgText(b.cx, b.cy, (m.done ? '✓ ' : '？ ') + m.text, 'gt')}</g>`;
@@ -548,6 +551,7 @@
         return;
       }
       const s = `<g class="m ${cls}">${drawMark(m, q, L.at[k] || 0.5)}</g>`;
+      if (now) low += curBand(q);
       if (m.look === 'common') mid += s; else top += s;
       if (m.look === 'common') { const b = slots.tags[k]; tagsTop += b ? commonTag(b) : ''; }
       if (m.no) {
@@ -557,12 +561,13 @@
           const D = G.dist(q.V, { x: b.cx, y: b.cy }), u = r => ({ x: q.V.x + (b.cx - q.V.x) / D * r, y: q.V.y + (b.cy - q.V.y) / D * r });
           top += `<g class="m ${evClass(m.no)}">${lineEl(u(q.r + 2), u(D - R_NO), 'lead')}</g>`;
         }
-        if (b) tagsTop += badge(b, m.no).replace('class="badge', `class="${o.fresh === m.no ? 'pop ' : ''}badge`);
+        if (b) tagsTop += badge(b, m.no).replace('class="badge', `class="${o.fresh === m.no ? 'pop ' : ''}badge${now ? ' cur' : ''}`);
       }
     });
     ratioMarks(L.g, marks).forEach(r => {
       const it = L.ratio[r.key], b = slots.ratio[r.key], fresh = !!o.fresh && r.no === o.fresh;
       if (!it || !b) return;
+      if (o.cur && r.no === o.cur) low += curBand({ a: it.a, b: it.b });
       rat += r.n ? `<g class="m c-grp${fresh ? ' fresh' : ''}">${ratioLine(it.a, it.b, r.n)}</g>` : lineEl(it.a, it.b, 'goal-ln');
       ratTags += ratioTag(b.cx, b.cy,Object.assign({}, r, { fresh }));
     });
@@ -594,6 +599,6 @@
 
   PN.fig = {
     W, H, esc, f1, evClass, markKey, markTable, factEls, givenEls, allMarks, fit, layout, svg, dictSvg, thumb,
-    boxesOverlap, wedge, arcR, drawMark, svgText, commonTag, lineEl, ratioEls, ratioMarks, ratioLine, ratioTag, isArc, arcOf
+    boxesOverlap, wedge, arcR, drawMark, svgText, commonTag, lineEl, ratioEls, ratioMarks, ratioLine, ratioTag, isArc, arcOf, curBand
   };
 })(typeof window !== 'undefined' ? window : globalThis);

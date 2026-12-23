@@ -80,7 +80,7 @@
         // 2つの三角形に共通な辺は、比の前後で、どちらの三角形の辺かを見分ける
         const key = F.markKey(g, r.el), q = sides.find(x => x.key === key), mine = cls0 === r.part;
         if (!q || (!mine && inTri(r.part ? plan.tri.R : plan.tri.L, key))) return;
-        s += `<g class="m c-grp">${F.ratioLine(q.a, q.b, r.n)}</g>`;
+        s += `${o.cur && r.no === o.cur ? F.curBand(q) : ''}<g class="m c-grp">${F.ratioLine(q.a, q.b, r.n)}</g>`;
         // 札は線の上。短い辺では、線がかくれないように外へ出す
         const L = G.dist(q.a, q.b) || 1, w = r.goal ? 44 : 22, mx = (q.a.x + q.b.x) / 2, my = (q.a.y + q.b.y) / 2;
         let nx = -(q.b.y - q.a.y) / L, ny = (q.b.x - q.a.x) / L;
@@ -92,7 +92,8 @@
       marks.filter(m => m.el && m.part === undefined && !['par', 'goal', 'circ'].includes(m.look)).forEach(m => {
         const q = sides.concat(angs).find(x => x.key === F.markKey(g, m.el));
         if (!q) return;
-        s += `<g class="m ${m.no ? F.evClass(m.no) : 'c-given'}">${F.drawMark(m, q, 0.5)}</g>`;
+        const now = !!o.cur && m.no === o.cur;
+        s += `${now ? F.curBand(q) : ''}<g class="m ${m.no ? F.evClass(m.no) : 'c-given'}${now ? ' cur' : ''}">${F.drawMark(m, q, 0.5)}</g>`;
         if (m.look === 'common') {
           let p = q.side ? away({ x: (q.a.x + q.b.x) / 2, y: (q.a.y + q.b.y) / 2 }, 24) : { x: q.V.x + (c.x - q.V.x) * 0.62, y: q.V.y + (c.y - q.V.y) * 0.62 };
           const free = z => !taken.some(b => F.boxesOverlap(b, { x: z.x - 18, y: z.y - 11, w: 36, h: 22 }, 1));

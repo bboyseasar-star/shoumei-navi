@@ -202,11 +202,11 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 
 /* 証明欄。ここだけが、中で送られる */
 .right{gap:0;overflow:hidden}
-/* 次へ進むボタン。いま出ている最後の行のすぐ下。hey は、最初の画面だけ、2回だけの小さな動き */
+/* 次へ進むボタン。いま出ている最後の行のすぐ下。証明の行より目立たせない（白地に枠）。hey は、最初の画面だけの、濃い色と、2回だけの小さな動き */
 .go-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:2px 0}
-.btn.go-b{min-width:260px;min-height:50px;font-size:18px;box-shadow:var(--sh-up)}
-.btn.go-b.hey{box-shadow:0 0 0 4px var(--accent);animation:hey .7s .5s ease-in-out 2}
-.go-prev{font-size:14px;padding:0 10px;gap:2px;border-color:var(--primary-line)}
+.btn.go-b{min-width:184px;font-size:15px;border-color:var(--primary)}
+.btn.go-b.hey{min-width:260px;min-height:50px;font-size:18px;box-shadow:0 0 0 4px var(--accent);animation:hey .7s .5s ease-in-out 2}
+.btn.go-prev{font-size:13px;font-weight:400;padding:0 6px;gap:2px;border-color:transparent;background:none;color:var(--muted)}
 @keyframes hey{50%{transform:translateY(5px);box-shadow:0 0 0 8px var(--accent)}}
 .plans{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px;color:var(--muted);font-size:15px;line-height:26px}
 .plans b{color:var(--ink)}.plans:last-child{border:0}
@@ -241,7 +241,13 @@ button.hole:hover{background:var(--primary-soft)}
 .more-r{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}.more-r .btn{font-size:14px;padding:0 12px}
 .rest{font-size:13px;line-height:20px;color:var(--muted)}
 .work.start{align-items:flex-start;gap:14px;padding:18px 16px;margin-left:0}
-.work.tell{background:var(--primary-soft);border-left-color:var(--primary);padding:12px 14px;font-size:15px;line-height:24px}
+/* 「見る」: いま出た行が、画面の主役（蛍光ペンの帯・大きく太い文字・左のしるし）。いつも1つだけ */
+.row.cur,.pl.cur{background:#FFEFB0;border-left:5px solid var(--accent);border-radius:var(--r-tag);padding:7px 10px 7px 12px;margin:6px 0 2px -12px;font-size:21px;line-height:32px;font-weight:700;color:var(--ink)}
+.row.cur .expr{font-weight:700}.row.cur .no{height:32px}.row.cur .no i{width:28px;height:28px;font-size:16px;line-height:28px}
+.row.cur.fresh,.pl.cur.fresh{animation:cur-in .3s var(--ease-out) backwards}
+/* その行にぶら下がる注と、進むボタン。箱にしない */
+.work.tell{background:none;border-left-color:transparent;margin-top:0;padding:4px 0 4px 12px;gap:10px;font-size:15px;line-height:24px}
+.w-note{border-left:2px solid var(--line);padding-left:10px;font-size:14px;line-height:22px;color:var(--muted)}
 .row.h4 .rt>span{text-decoration:underline dotted 2px var(--ev3);text-underline-offset:5px}
 .h4tag{flex:none;font-size:13px;line-height:20px;font-weight:700;color:var(--ev3);background:var(--ev3-soft);border-radius:var(--r-tag);padding:2px 8px;margin-top:2px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .h4tag.ok{background:var(--good-soft);color:var(--good)}
@@ -275,8 +281,7 @@ button.hole:hover{background:var(--primary-soft)}
 .note{display:flex;align-items:center;gap:8px;border-radius:8px;padding:6px 10px;font-size:15px;line-height:22px;border-left:4px solid currentColor;animation:up .2s var(--ease-out)}
 .note p{color:var(--ink);flex:1;min-width:0}
 .note.good{background:var(--good-soft);color:var(--good)}.note.order{background:var(--order-soft);color:var(--order)}.note.danger{background:var(--danger-soft);color:var(--danger)}
-.w-main{font-size:18px;line-height:29px;font-weight:700}
-.w-why{font-size:15px;line-height:24px;color:var(--muted)}
+.w-main{font-size:16px;line-height:26px;font-weight:700}
 .un{font-size:14px;line-height:20px;color:var(--muted)}
 
 /* ---------- 図 ---------- */
@@ -291,6 +296,9 @@ button.hole:hover{background:var(--primary-soft)}
 /* 対応する辺の組（ア・イ）。証明の行の番号の3色とは別の色で、組どうしは線の種類で見分ける */
 .fig .c-grp{color:var(--grp)}
 .fig .mk{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.fig .mk-r{stroke-width:2.5}
+/* 「見る」の、いま出た行の印だけを強く */
+.fig .cur-ln{stroke:var(--glow);stroke-width:15;stroke-linecap:round;opacity:.6}.fig .cur-fan{fill:var(--glow);opacity:.6}
+.fig .m.cur .mk{stroke-width:4.5}.fig .badge.cur circle{stroke:var(--glow);stroke-width:5;paint-order:stroke}
 .fig .rt{stroke:currentColor;stroke-width:5;stroke-linecap:round}.fig .rt-dash{stroke-dasharray:14 7;stroke-linecap:butt}.fig .rt-dbl{stroke-width:2}
 .fig .band{stroke:currentColor;stroke-width:9;stroke-opacity:.28;stroke-linecap:round}
 .fig .fan{fill:currentColor;fill-opacity:.22}
@@ -510,6 +518,7 @@ button.hole:hover{background:var(--primary-soft)}
 
 /* ---------- 動き ---------- */
 @keyframes up{from{opacity:0;transform:translateY(4px)}}
+@keyframes cur-in{from{opacity:0;transform:translateY(12px)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 @keyframes hop{50%{transform:scale(1.15)}}
@@ -527,7 +536,7 @@ button.hole:hover{background:var(--primary-soft)}
   .hero-go{padding:14px 16px 12px}.hero .goal-row{margin:10px 0 24px}.way-d{margin:6px 0 16px}
   .pcard{height:108px}.pgrid{gap:10px}.plist{padding-bottom:12px}
   .cond{padding:8px 12px 2px}.stmt{font-size:15px;line-height:23px}
-  .road{height:56px}.scope-card{height:164px}.btn.go-b{min-height:46px}
+  .road{height:56px}.scope-card{height:164px}.btn.go-b.hey{min-height:46px}.row.cur,.pl.cur{padding-top:5px;padding-bottom:5px}
   .work{gap:6px;padding-top:6px;padding-bottom:6px}.opts{gap:6px}.note{padding:4px 10px;font-size:14px;line-height:20px}.hint{padding-top:6px;padding-bottom:6px;font-size:14px;line-height:21px}
   .tile{line-height:18px;padding-top:1px;padding-bottom:1px}
   .sheet.wide .sheet-in{top:4px;bottom:4px}.sheet.wide .sheet-h{height:48px}.guide-in.over{padding-top:3px}
@@ -581,7 +590,7 @@ button.hole:hover{background:var(--primary-soft)}
   .work .chips .btn{white-space:normal;text-align:left;max-width:100%;padding:2px 12px}.sent{min-width:0}
   .d-next .btn{flex:1 1 40%;padding:0 8px}.d-next .btn.primary{flex-basis:100%}
   .figc{height:min(38vh,300px)}
-  .btn.go-b{flex:1 1 200px;min-width:0;padding:0 10px}
+  .btn.go-b.hey{flex:1 1 200px;min-width:0;padding:0 10px}.row.cur,.pl.cur{margin-left:0;padding-left:9px;font-size:19px;line-height:30px}.row.cur.only .rt{padding-left:1em}
   .top h1{font-size:15px;line-height:19px;white-space:normal}.top-r .btn{padding:0 9px;font-size:14px}.prob .top h1{order:0;flex:1 1 0}.prob .top-r{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){

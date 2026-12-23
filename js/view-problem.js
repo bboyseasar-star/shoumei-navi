@@ -48,15 +48,16 @@
   function reveal() {
     const p = $('#r-proof'), el = p.querySelector(V.hot ? '.row.hot' : '.work'); if (!el) return;
     // 全部が入らないときは、いまの行の始めをそろえる。ただし、次へ進むボタンは、いつも見えるようにする
+    const cur = !V.hot && p.querySelector('.cur') || el; // いま出た行から、その下のボタンまでを見せる
     const go = !V.hot && el.querySelector('.go-b'), below = go ? el.getBoundingClientRect().bottom - go.getBoundingClientRect().bottom : Infinity;
     const behavior = U.reduced() ? 'auto' : 'smooth', near = (a, b, top, view) => Math.max(Math.min(Math.max(0, b + 12 - top - view), a - 8 - top), b - below + 12 - top - view);
     if (root.getComputedStyle(p).overflowY !== 'visible') {
-      const by = near(el.offsetTop, el.offsetTop + el.offsetHeight, p.scrollTop, p.clientHeight);
+      const by = near(cur.offsetTop, el.offsetTop + el.offsetHeight, p.scrollTop, p.clientHeight);
       if (by) p.scrollTo({ top: p.scrollTop + by, behavior });
       p.classList.toggle('cut', p.scrollTop > 4);
     } else {
       const f = $('#r-fig'), head = root.getComputedStyle(f).position === 'sticky' ? f.offsetHeight : 0, r = el.getBoundingClientRect();
-      const by = near(r.top, r.bottom, head, root.innerHeight - head);
+      const by = near(cur.getBoundingClientRect().top, r.bottom, head, root.innerHeight - head);
       if (by) root.scrollBy({ top: by, behavior });
     }
   }
@@ -110,8 +111,8 @@
   }
   function figHtml() {
     const plan = pairPlan(), marks = curMarks(), pair = plan && V.fig === 'pair', tris = plan ? triList(plan) : [];
-    const box = pair ? X.svg(V.P, plan, 1, marks, { swap: V.S.swap })
-      : PN.fig.svg(V.P.fig, V.layout, { marks, plan: plan ? plan.id : V.P.plans[0].id, tris, glow: V.glow, fresh: V.fresh });
+    const box = pair ? X.svg(V.P, plan, 1, marks, { swap: V.S.swap, cur: curNo() })
+      : PN.fig.svg(V.P.fig, V.layout, { marks, plan: plan ? plan.id : V.P.plans[0].id, tris, glow: V.glow, fresh: V.fresh, cur: curNo() });
     const tabs = plan ? `<div class="fig-tabs">${U.seg('fig', [{ id: 'orig', text: 'もとの図' }, { id: 'pair', text: '2つをならべる' }], V.fig, '図の見せ方')}${pair ? U.btn('replay', U.icon('retry', 18) + 'もう一度動かす') : ''}</div>` : '';
     const over = !pair && colored() && overlap(plan) ? U.seg('tri', [{ id: 'a', text: '1つ目だけ' }, { id: 'b', text: '2つ目だけ' }, { id: 'both', text: '両方' }], V.tri, '色を付ける三角形', 'tri-seg') : '';
     const cap = caption(pair ? marks.filter(m => m.part !== undefined && m.n) : marks); // ならべた図に出るのは、比の印だけ
@@ -120,7 +121,7 @@
   function playPair() {
     const plan = pairPlan(), ps = X.pose(V.P, plan), marks = curMarks(), box = $('#r-fig .figbox');
     if (!box) return;
-    X.play(ps, t => { box.innerHTML = X.svg(V.P, plan, t, marks, { pose: ps, swap: V.S.swap }); });
+    X.play(ps, t => { box.innerHTML = X.svg(V.P, plan, t, marks, { pose: ps, swap: V.S.swap, cur: curNo() }); });
   }
 
   /* ---------- いまの行と、その穴 ---------- */
@@ -187,29 +188,33 @@
       : S.phase === 'eq' && S.more ? `<div class="more-r"><p class="lead-q">足りない根拠を、1つたそう</p>${U.btn('to-cond', '条件の行にもどる')}</div>` : '';
     return `<div class="${cls}">${lead}<div class="work-r"><div class="sent">${sentence(h)}</div>${hint}</div>${noteHtml()}${V.open && h.at ? listHtml(h) : ''}${V.hint ? hintHtml() : ''}${goHtml()}</div>`;
   }
-  // 「見る」の説明
+  // 「見る」の、いま出た行のキー。予想の問いの間と、できあがった後は無い（そのときは、問いや、証明の全体が主役）
+  const curKey = () => { const { P, S } = V; return S.mode === 'watch' && S.phase !== 'review' && !F.question(P, S) ? keysOf(S).pop() || null : null; };
+  // いま出た行の番号（図の、同じ番号の印も強くする）
+  const curNo = () => { const k = curKey(), l = k && F.lines(V.P, V.S).find(x => x.key === k); return l && l.no || 0; };
+  // 「見る」の説明。いま出た行にぶら下がる、小さな注。理由があれば理由だけを見せ、行のくり返しになる文は読み上げ用に残す
   function tellHtml(cls) {
     const t = F.watchText(V.P, V.S);
-    return `<div class="${cls} tell"><p class="w-main">${nb(t.main)}</p>${t.why ? `<p class="w-why">${nb(t.why)}</p>` : ''}${goHtml()}</div>`;
+    return `<div class="${cls} tell">${t.why ? `<p class="sr">${esc(t.main)}</p>` : ''}<p class="w-note">${nb(t.why || t.main)}</p>${goHtml()}</div>`;
   }
   function reviewHtml(cls) {
     const { P, S } = V, items = M.itemsOf(P, S.planId, S.routeId), un = F.unusedRows(P, S), plan = M.planOf(P, S.planId);
     return `<div class="${cls} tell"><p class="w-main">${S.mode === 'watch' ? '証明ができあがりました。' : '証明がつながりました。'}はじめから読んでみよう。</p>${goHtml()}<p>使った根拠を押すと、証明の行と図の印が光ります。</p><div class="chips">${items.map(id => `<button type="button" class="btn" data-act="item" data-v="${id}" data-fid="item-${id}">${U.icon(T.DICT_KINDS[M.dict(id).kind].icon, 16)}${esc(M.dict(id).label)}</button>`).join('')}</div>${un.length ? `<p class="un">使わなかった根拠: ${un.map(id => nb(M.factText(M.stepOf(plan, id).fact, S.swap))).join('、')}（正しいけれど、この条件には必要ありませんでした）</p>` : ''}</div>`;
   }
-  // 次へ進むボタン。いつも、いま出ている最後の行のすぐ下（いまの行のまとまりの中）に1つだけ。hey は、最初の画面だけの小さな動き
-  const goBtn = (act, text, hey) => `<button type="button" class="btn primary go-b${hey ? ' hey' : ''}" data-act="${act}" data-fid="${act}">${text}</button>`;
+  // 次へ進むボタン。いつも、いま出ている最後の行のすぐ下（いまの行のまとまりの中）に1つだけ。hey は、最初の画面だけの色と小さな動き。その後は、証明の行より目立たないように、白地に枠だけ
+  const goBtn = (act, text, hey) => `<button type="button" class="btn go-b${hey ? ' primary hey' : ''}" data-act="${act}" data-fid="${act}">${text}</button>`;
   // 「見る」の進む・もどると、「完成」。予想の問いの間は、選択肢が代わりになるので、進むボタンは出さない
   function goHtml() {
     const { P, S } = V, watch = S.mode === 'watch', q = F.question(P, S), end = S.phase === 'review' && !q;
     if (!watch) return end ? `<div class="go-row">${goBtn('finish', '完成')}</div>` : '';
     const main = end ? goBtn('finish', 'できあがりを見て、次へ') : q && !q.answered ? '' : goBtn('next', (q ? '続きを見る' : '次の1行を見る') + U.icon('down', 20), !V.moved && !S.line && !S.predicting);
-    const prev = S.line || S.predicting ? U.btn('prev', U.icon('back', 16) + '前の行', '', 'go-prev') : '';
+    const prev = S.line || S.predicting ? U.btn('prev', U.icon('back', 14) + '前の行', '', 'go-prev') : '';
     return main || prev ? `<div class="go-row">${main}${prev}</div>` : '';
   }
 
   /* ---------- 証明欄 ---------- */
   const keyOf = l => (l.key === 'decl' ? 'tri' : l.key);
-  const isNew = key => (V.news.includes(key) ? ' fresh' : '');
+  const isNew = key => (key === curKey() ? ' cur' : '') + (V.news.includes(key) ? ' fresh' : '');
   // 1行の文。live なら、理由の所を押すと辞書が開く
   function textHtml(l, live) {
     const link = (p, i) => l.dictIds.length && !p.expr && !(l.key === 'cond' && !i) && p.text.length > 1;
