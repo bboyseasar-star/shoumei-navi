@@ -8,7 +8,7 @@
   const M = PN.model, C = PN.course, T = PN.terms, U = PN.ui, esc = U.esc;
 
   const star = '<em class="rcm">おすすめ</em>';
-  let menu = null; // 「習った範囲」の板。{ want: 押した内容（「変える」から開いたときは null） }。閉じていれば null
+  let menu = null; // 「学んだ範囲」の板。{ want: 押した内容（「変える」から開いたときは null） }。閉じていれば null
   const countBest = (st, n) => M.problems().filter(P => C.bestOf(st, P.id) === n).length;
 
   /* ---------- クリアの目安 ---------- */
@@ -27,18 +27,18 @@
   /* ---------- ホームの部品 ---------- */
   // 小さな切りかえの1つ。note は、名前の下の小さな字
   const tab = (act, id, text, on, o) => `<button type="button" class="ht" data-act="${act}" data-v="${id}" data-fid="${act}-${id}" ${o.lock ? 'data-lock aria-haspopup="dialog"' : `aria-pressed="${on}"`}${o.off ? ' disabled' : ''}>${o.star ? star : ''}<b>${U.phrase(text)}</b>${o.note ? `<small>${o.note}</small>` : ''}</button>`;
-  // lock: まだ習っていない内容。うすく見せるが、押せる（押すと、「習った範囲」の板が開く）
+  // lock: まだ学んでいない内容。うすく見せるが、押せる（押すと、「学んだ範囲」の板が開く）
   function courseTab(c, st, now, way) {
     const lock = !C.isOpen(c, st.scope), off = !lock && !C.pool(c, st.scope).length;
-    return tab('course', c.id, c.name, c === now, { lock, off, star: !lock && !off && way.pickup === c.id, note: lock ? `${esc(T.SCOPES.find(s => s.id === c.minScope).tab)}を習ったら<span>えらべます</span>` : off ? 'まだありません' : '' });
+    return tab('course', c.id, c.name, c === now, { lock, off, star: !lock && !off && way.pickup === c.id, note: lock ? `${esc(T.SCOPES.find(s => s.id === c.minScope).tab)}を学んだら<span>えらべます</span>` : off ? 'まだありません' : '' });
   }
   const toStart = fid => { if (root.document) U.focus(root.document.getElementById('app'), fid); };
   const link = (act, v, ic, name) => `<button type="button" class="btn" data-act="${act}"${v ? ` data-v="${v}"` : ''} data-fid="entry-${ic}">${U.icon(ic, 20)}${name}</button>`;
-  // 内容の切りかえのすぐ上に出す、いまの「習った範囲」
-  const scopeRow = st => `<p class="scope-r"><span>習った範囲：<b>${esc(T.SCOPES.find(x => x.id === st.scope).short)}</b></span><button type="button" class="btn scope-b" data-act="scope-open" data-fid="scope-open" aria-haspopup="dialog" aria-label="習った範囲を変える">変える</button></p>`;
-  // 「習った範囲」の板。開いている間は、うしろを押せなくする（inert）
+  // 内容の切りかえのすぐ上に出す、いまの「学んだ範囲」
+  const scopeRow = st => `<p class="scope-r"><span>学んだ範囲：<b>${esc(T.SCOPES.find(x => x.id === st.scope).short)}</b></span><button type="button" class="btn scope-b" data-act="scope-open" data-fid="scope-open" aria-haspopup="dialog" aria-label="学んだ範囲を変える">変える</button></p>`;
+  // 「学んだ範囲」の板。開いている間は、うしろを押せなくする（inert）
   function scopeBoard(st) {
-    return `<div class="scope"><div class="scope-x" data-act="scope-close"></div><div class="card scope-m" role="dialog" aria-modal="true" aria-labelledby="scope-t"><h2 id="scope-t">どこまで習いましたか？</h2><p>${U.phrase('相似まで習っていれば、|相似と混合がえらべます。')}</p>
+    return `<div class="scope"><div class="scope-x" data-act="scope-close"></div><div class="card scope-m" role="dialog" aria-modal="true" aria-labelledby="scope-t"><h2 id="scope-t">どこまで学びましたか？</h2><p>${U.phrase('相似まで学んでいれば、|相似と混合がえらべます。')}</p>
       ${T.SCOPES.map(x => `<button type="button" class="scope-i" data-act="scope" data-v="${x.id}" data-fid="scope-${x.id}" aria-pressed="${x.id === st.scope}">${x.id === st.scope ? U.icon('check', 18) : ''}<small>${x.grade}</small>${esc(x.short)}</button>`).join('')}
       <button type="button" class="btn text" data-act="scope-close" data-fid="scope-close">やめる</button></div></div>`;
   }
@@ -47,7 +47,7 @@
     const st = PN.app.state, first = !st.scope;
     const bg = '<svg class="home-bg" width="700" height="560" viewBox="0 0 700 560" aria-hidden="true"><path d="M150 540L330 228 510 540z"/><path d="M180 545L440 95 700 545z"/></svg>';
     const head = `<header class="home-h"><h1>証明ナビ</h1></header>`, back = menu ? ' inert' : '';
-    if (first) return `<div class="page home">${bg}${head}<section class="ask-scope"><h2>どこまで習いましたか？</h2><div class="scope-cards">${T.SCOPES.map(s =>
+    if (first) return `<div class="page home">${bg}${head}<section class="ask-scope"><h2>どこまで学びましたか？</h2><div class="scope-cards">${T.SCOPES.map(s =>
       `<button type="button" class="card scope-card" data-act="scope" data-v="${s.id}" data-fid="scope-${s.id}"><small>${s.grade}</small><b>${esc(s.short)}</b><span>${esc(s.sub)}</span></button>`).join('')}</div><p>あとから変えられます</p></section></div>`;
     const way = C.nowWay(st), rec = C.recommend(st), c = C.nowCourse(st), g = goalMark(c, st);
     return `<div class="page home">${bg}${head}<section class="hero" aria-label="練習を始める"${back}>

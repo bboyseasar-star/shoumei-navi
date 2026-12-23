@@ -15,7 +15,7 @@
   const routeOf = (plan, routeId) => plan.routes.find(r => r.id === routeId) || plan.routes[0];
   const stepOf = (plan, id) => plan.steps.find(s => s.id === id);
 
-  // 習った範囲に入るか。scope が無い（まだ選んでいない）ときは、すべて入るとみなす
+  // 学んだ範囲に入るか。scope が無い（まだ選んでいない）ときは、すべて入るとみなす
   function inScope(item, scope) {
     if (!scope) return true;
     const i = T.SCOPES.findIndex(s => s.id === item), j = T.SCOPES.findIndex(s => s.id === scope);
