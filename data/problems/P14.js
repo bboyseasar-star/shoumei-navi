@@ -48,7 +48,7 @@
     plans: [{
       id: 'p1', tri: { L: 'ADE', R: 'ACB' }, turn: 'mirror',
       steps: [
-        { id: 's1', fact: { kind: 'angle', l: '∠ADE', r: '∠ACB', value: 90 }, reasons: [{ id: 'semicircle', text: '仮定より∠ADE=90°、半円の弧に対する円周角は90°だから' }], needs: [], arcs: ['⌒AB/C'] },
+        { id: 's1', fact: { kind: 'angle', l: '∠ADE', r: '∠ACB', value: 90 }, reasons: [{ id: 'semicircle', text: '仮定より∠ADE=90°、半円の弧に対する円周角は90°だから', see: '∠ADEは、問題文から何度かな？ ∠ACBは、半円の弧を円周上から見ているよ。何度かな？' }], needs: [], from: [1], arcs: ['⌒AB/C'] },
         { id: 's2', fact: { kind: 'angle', l: '∠DAE', r: '∠CAB' }, reasons: [{ id: 'common-angle', text: '共通な角だから' }], needs: [] }
       ],
       routes: [{ id: 'r1', cond: 'sAA', uses: ['s1', 's2'] }],

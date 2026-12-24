@@ -58,7 +58,7 @@
     plans: [{
       id: 'p1', tri: { L: 'BPD', R: 'CQE' }, turn: 'mirror',
       steps: [
-        { id: 's1', fact: { kind: 'angle', l: '∠BDP', r: '∠CEQ', value: 90 }, reasons: [{ id: 'hyp', text: '仮定より' }], needs: [] },
+        { id: 's1', fact: { kind: 'angle', l: '∠BDP', r: '∠CEQ', value: 90 }, reasons: [{ id: 'hyp', text: '仮定より', see: '問題文を、もう一度読もう。「垂線」は、どんな角で交わる線かな？' }], needs: [], from: [3, 4] },
         { id: 's2', fact: { kind: 'side', l: 'BP', r: 'CQ' }, reasons: [{ id: 'hyp', text: '仮定より' }], needs: [] },
         { id: 's3', fact: { kind: 'angle', l: '∠PBD', r: '∠QCE' }, reasons: [{ id: 'base-angles', text: 'AB=ACより、二等辺三角形の2つの底角は等しいから' }], needs: [] },
         {

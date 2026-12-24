@@ -47,7 +47,7 @@
       id: 'p1', tri: { L: 'OAD', R: 'OBC' }, turn: 'mirror',
       steps: [
         {
-          id: 's1', fact: { kind: 'ratio', pairs: [['OA', 'OB'], ['OD', 'OC']] }, reasons: [{ id: 'hyp', text: '仮定より' }], needs: [],
+          id: 's1', fact: { kind: 'ratio', pairs: [['OA', 'OB'], ['OD', 'OC']] }, reasons: [{ id: 'hyp', text: '仮定より' }], needs: [], from: [1],
           line: '{reason}、OA:OB=4:6=2:3、OD:OC=8:12=2:3だから、{eq}'
         },
         { id: 's2', fact: { kind: 'angle', l: '∠AOD', r: '∠BOC' }, reasons: [{ id: 'vertical', text: '対頂角は等しいから' }], needs: [] }

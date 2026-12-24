@@ -53,8 +53,8 @@
     return `<div class="page home">${bg}${head}<section class="hero" aria-label="練習を始める"${back}>
       <button type="button" class="hero-go" data-act="start" data-fid="start"><b>${Object.keys(st.problems).length ? 'つづきから' : 'はじめる'}</b><span>${esc(c.name)} ・ ${esc(way.name)}</span></button>
       <p class="goal-row">${g.marks}${g.text}</p>
-      <div class="hts" role="group" aria-label="進め方">${PN.wayData.map(w => tab('way', w.id, w.tab, w === way, { star: w === rec })).join('')}</div>
-      <p class="way-d">${U.phrase(way.who + '。|' + way.desc)}</p>
+      <div class="hts" role="group" aria-label="進め方">${PN.wayData.map(w => tab('way', w.id, w.name,w === way, { star: w === rec })).join('')}</div>
+      <p class="way-d">${U.phrase(way.desc)}</p><p class="way-n">いつでも変えられます</p>
       <div class="scoped">${scopeRow(st)}<div class="hts" role="group" aria-label="内容">${PN.courseData.filter(x => x.pick === 'random').map(x => courseTab(x, st, c, way)).join('')}</div></div>
       <button type="button" class="btn text" data-act="course" data-v="pick" data-fid="pick">問題を自分でえらぶ</button></section>
       <nav class="home-f" aria-label="ほかのページ"${back}>${link('go', '#/guide', 'parts', '証明のつくり')}${link('go', '#/dict', 'book', '辞書')}${link('go', '#/map', 'map', '相関図')}${link('record', '', 'check', '自分の記録')}</nav>${menu ? scopeBoard(st) : ''}</div>`;

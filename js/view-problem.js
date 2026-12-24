@@ -24,7 +24,7 @@
   // begun: 「証明をはじめる」を押した後か
   function begin(mode, gateDone, begun) {
     root.clearTimeout(V.timer);
-    V.S = F.start(V.P, { mode, gate: !!(V.course && V.course.gate), gateDone, auto: !V.way || V.way.autoHint });
+    V.S = F.start(V.P, { mode, gate: !!(V.course && V.course.gate), gateDone, auto: !V.way || V.way.autoHint, extra: !!V.way && !!V.way.hard });
     Object.assign(V, { begun, moved: false, lock: false, open: false, pick: null, note: null, hint: null, fig: 'orig', tri: 'both', glow: [], fresh: 0, news: [], enter: false, hot: null, done: null, hintPlan: null });
   }
   const render = () => (V.done ? donePage() : `<div class="page prob"><div id="r-top"></div><div id="r-steps"></div>
@@ -75,10 +75,30 @@
   }
 
   /* ---------- 問題文 ---------- */
+  /* 仮定のすぐ後ろに、その仮定を使った行の番号を付ける（図・証明の行と、同じ番号・同じ色）。nos は { g1: [1] } の形。
+   * 番号の場所は、証明の行になる仮定にだけ、初めから空けておく（番号が付いても字が動かない）。「一直線上にある」など、行にならない仮定には作らない */
+  function stmtHtml(parts, read, nos, cur) {
+    const put = (t, cls) => (!t ? '' : cls ? `<span class="${cls}">${nb(t)}</span>` : nb(t));
+    let comma = ''; // 番号の後ろにくっつけた「、」「。」
+    return parts.map((p, i) => {
+      const t = p.text.slice(comma.length), cls = p.role && read ? 'u-' + p.role : ''; comma = '';
+      if (!nos[p.id]) return put(t, cls);
+      const m = /[A-Za-z0-9=∠△°:/ ]+$/.exec(t), k = m ? m.index : Math.max(0, t.length - 2); // 番号が、次の行の始めに1つだけ落ちないように、終わりの所とまとめる
+      if (parts[i + 1] && /^[、。]/.test(parts[i + 1].text)) comma = parts[i + 1].text[0];
+      const no = nos[p.id].map(n => `<span class="no ${PN.fig.evClass(n)}${n === cur ? ' cur' : ''}" role="img" aria-label="まる${n}"><i>${n}</i></span>`).join('');
+      return `${put(t.slice(0, k), cls && cls + ' h')}<span class="nb">${put(t.slice(k), cls)}<span class="gno${cls && ' ' + cls}">${no}</span>${comma}</span>`;
+    }).join('');
+  }
+  // 証明に出ている行の番号を、もとになった仮定ごとにまとめる。まだ出ていなければ []（場所だけ空ける）
+  function givenNos(P, plan, lines) {
+    const out = {};
+    P.plans.forEach(pl => pl.steps.forEach(s => M.givenOf(P, s).forEach(i => { out['g' + i] = []; })));
+    lines.filter(l => l.no).forEach(l => M.givenOf(P, M.stepOf(plan, l.key)).forEach(i => out['g' + i].push(l.no)));
+    return out;
+  }
   function condHtml() {
-    const h = F.header(V.P, V.S, V.course, V.no);
-    const t = h.text.map(p => (p.role && h.readDone ? `<span class="u-${p.role}">${nb(p.text)}</span>` : nb(p.text))).join('');
-    return `<p class="stmt">${t}</p><p class="c-key">${h.readDone ? '<i class="u-given">仮定</i><i class="u-goal">結論</i>' : ''}</p>`;
+    const { P, S } = V, h = F.header(P, S, V.course, V.no), at = F.redoState(P, S);
+    return `<p class="stmt">${stmtHtml(h.text, h.readDone, h.readDone ? givenNos(P, at.planId && M.planOf(P, at.planId), at.planId ? F.lines(P, at) : []) : {}, curNo())}</p><p class="c-key">${h.readDone ? '<i class="u-given">仮定</i><i class="u-goal">結論</i>' : ''}</p>`;
   }
 
   /* ---------- 図 ---------- */
@@ -141,19 +161,20 @@
       case 'read': return `<span>結論（示すこと）は、</span>${slot(h, 'main', 'どれ？')}`;
       case 'gate': return `<span>使うのは、</span><span>${slot(h, 'family', '合同？ 相似？')}${later ? '。' : ''}</span>${later ? `<span>そう考えた理由は、</span>${slot(h, 'reason', 'どうして？')}` : ''}`;
       case 'strategy': return `<span>そのために、</span>${slot(h, 'main', '何が言えればいい？')}<span>を示す。</span>`;
-      case 'tri': return `${slot(h, 'main', 'どの三角形とどの三角形？')}<span>において、</span><small>対応する頂点の順に</small>`;
+      case 'tri': return `${slot(h, 'main', 'どの三角形とどの三角形？')}<span>において、</span>${S.extra ? '' : '<small>対応する頂点の順に</small>'}`;
       case 'eq': {
         const n = h.q.redo ? F.shown(P, S).steps.indexOf(key) + 1 : S.rows.length + 1;
         return `${later ? `${slot(h, 'reason', '理由は？')}<span>、</span>` : ''}${slot(h, 'eq', P.family === 'sim' ? '等しい角や比は？' : '等しいものは？')}${noTag(n)}`;
       }
-      case 'cond': return `<span>${condNos(plan)}より、</span>${slot(h, 'main', 'どの条件？')}<span>から、</span>`;
+      case 'cond': return `<span>${condNos(plan)}より、</span>${slot(h, 'main', 'どの条件？')}<span>から、</span>${slot(h, 'rel', '何が言える？')}`;
       case 'link': return `${slot(h, 'reason', '理由は？')}<span>から、</span>${slot(h, 'eq', '何が言える？')}`;
       default: return V.pick ? `<span class="filled">${nb(h.q.groups[0].choices.find(c => c.id === V.pick).text)}</span>` : slot(h, 'main', '予想してみよう');
     }
   }
   // 「①、②、③」。使う行がまだ決まらないときは、番号を出さない
   function condNos(plan) {
-    const { P, S } = V, route = S.routeId ? M.routeOf(plan, S.routeId) : F.completeRoutes(P, S).find(r => S.rows.every(x => r.uses.includes(x.step)));
+    const { P, S } = V, main = S.phase === 'cond' && S.part && S.part.by.main;
+    const route = S.routeId ? M.routeOf(plan, S.routeId) : main ? F.routeFor(P, S, main) : F.completeRoutes(P, S).find(r => S.rows.every(x => r.uses.includes(x.step)));
     if (!route) return '集めた根拠';
     const steps = F.shown(P, S).steps;
     return route.uses.map(id => steps.indexOf(id) + 1).sort((a, b) => a - b).map(M.circled).join('、');
@@ -244,13 +265,18 @@
     const h = V.hint, view = F.hintView(V.P, h.S, h.place, h.at);
     const nums = h.max > 1 ? `<div class="hns">${[1, 2, 3, 4].slice(0, h.max).map(n => `<button type="button" class="hn${n === h.at ? ' now' : ''}" data-act="hint-n" data-v="${n}" data-fid="hn-${n}" aria-label="ヒント${n}"${n === h.at ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>` : '';
     const dict = view.dictIds.map(id => `<button type="button" class="btn" data-act="dict-open" data-id="${id}" data-fid="hd-${id}">${U.icon('book', 18)}${esc(M.dict(id).label)}</button>`).join('');
-    return `<div class="hint"><div class="hint-t"><p><b>${U.icon('bulb', 18)}${view.title}</b>${nb(view.text)}</p>${dict}</div>${nums}</div>`;
+    // 「図の光っている所」の言葉に、図の光と同じ色を付ける。縦に積む画面では、図へもどるボタンも出す
+    const mark = t => t.split(T.HINT_SEE).map(nb).join(`<mark>${T.HINT_SEE}</mark>`);
+    const look = view.glow.length || view.tris ? U.btn('see-fig', '↑ 図を見よう', '', 'see-fig') : '';
+    const card = x => (x.dictId ? `<li><button type="button" data-act="dict-open" data-id="${x.dictId}" data-fid="hc-${x.dictId}">${esc(x.text)}</button></li>` : `<li><b>${esc(x.text)}</b>${x.sub ? `<small>${nb(x.sub)}</small>` : ''}</li>`);
+    const cards = view.list.map(g => `<div class="hs"><p>${nb(g.head)}</p><ul${g.items.some(x => x.sub) ? ' class="sub"' : ''}>${g.items.map(card).join('')}</ul></div>`).join('');
+    return `<div class="hint"><div class="hint-t"><p><b>${U.icon('bulb', 18)}${view.title}</b>${mark(view.text)}</p>${look}${cards}${view.ask ? `<p>${mark(view.ask)}</p>` : ''}${dict}</div>${nums}</div>`;
   }
   // ヒントを出す。r は F.hint の結果（level・place・S・tris・glow・text）
   function showHint(r) {
     if (!r.level) return;
     const before = V.S;
-    V.S = r.S; say('ヒント。' + r.text);
+    V.S = r.S; say('ヒント。' + F.hintSpeech(r));
     if (r.level === 4 && !F.isEarly(r.place)) { // 答えの行が、そのまま証明に入る
       settled(before); draw(); U.focus($('#r-proof'), 'hole');
       return;
@@ -260,10 +286,17 @@
   }
   function applyHint(view, play) {
     // 三角形を決める段階のヒント3では、色と名前を出さない（組と対応の答えになるため）
-    V.glow = view.glow; V.hint.tris = view.tris || (view.level > 2 && !F.isEarly(view.place) && !(view.place === 'tri' && view.level === 3));
+    V.glow = V.hint.glow = view.glow; V.hint.tris = view.tris || (view.level > 2 && !F.isEarly(view.place) && !(view.place === 'tri' && view.level === 3));
     if (view.tris) { if (!triKnown()) V.hintPlan = view.tris; V.fig = 'pair'; } else if (view.glow.length) V.fig = 'orig';
-    draw();
+    draw(); showHintBox();
     if (view.tris && play) playPair();
+  }
+  // 出したヒントの全部が見えるように送る（入りきらないときは、ヒントの始めから）
+  function showHintBox() {
+    const p = $('#r-proof'), el = p.querySelector('.hint'); if (!el) return;
+    const box = p.getBoundingClientRect(), r = el.getBoundingClientRect(), own = root.getComputedStyle(p).overflowY !== 'visible';
+    const by = Math.min(r.bottom + 10 - (own ? box.bottom : root.innerHeight), r.top - 8 - (own ? box.top : 0));
+    if (by > 0) (own ? p : root).scrollTo({ top: (own ? p.scrollTop : root.scrollY) + by, behavior: U.reduced() ? 'auto' : 'smooth' });
   }
   async function raise() {
     const { P, S } = V, h = F.hintPlace(P, S);
@@ -311,7 +344,7 @@
     if (r.auto) { // 1回目はヒント1、2回目はヒント2を、一言といっしょに出す
       const place = F.hintPlace(P, V.S).place, at = F.missCount(P, V.S), view = F.hintView(P, V.S, place, at);
       V.hint = { S: V.S, place, at, max: F.hintLevel(P, V.S), tris: null };
-      say(r.verdict.say + ' ヒント。' + view.text); applyHint(view, true);
+      say(r.verdict.say + ' ヒント。' + F.hintSpeech(view)); applyHint(view, true);
     } else { say(r.verdict.say); draw(); }
   }
   function step(fn) { // 「見る」を1つ進める・戻す
@@ -339,7 +372,7 @@
     Object.assign(V, { enter: false, news: [], fresh: 0 });
     V.glow = [...new Set(els)].filter(e => /^(∠[A-Z]{3}|[A-Z]{2})$/.test(e) || PN.fig.isArc(e)); V.hot = keys[0]; V.fig = 'orig'; draw();
     const G = V.glow;
-    root.setTimeout(() => { if (V && V.glow === G) { V.glow = []; V.hot = null; if (!V.done && $('#r-fig')) draw(); } }, GLOW_MS);
+    root.setTimeout(() => { if (V && V.glow === G) { V.glow = (V.hint && V.hint.glow) || []; V.hot = null; /* ヒントの光は、ヒントが出ている間は消さない */ if (!V.done && $('#r-fig')) draw(); } }, GLOW_MS);
   }
   async function setMode(mode) {
     const S = V.S;
@@ -364,6 +397,8 @@
     V.done = { r, prev: old ? old.hintLast : null, first: r.mode === 'select' ? r.dictIds.filter(id => !st.items[id]) : [] };
     app.state = PN.store.recordResult(st, cid, r);
     app.state.rounds = PN.course.finish(PN.course.roundKey(c, V.way), app.state, V.P.id); app.save();
+    // チャレンジで、ヒントを使わず、1回も外さずにできたとき。この場で見せるだけで、記録には入れない
+    V.done.clean = !!V.way && !!V.way.hard && r.mode === 'select' && !r.maxHint && !S.slips;
     V.done.cleared = !was && c.clear && st.scope && PN.course.clear(c, app.state).cleared ? c.name : '';
     app.usedNow = r.dictIds;
     app.render(true);
@@ -411,7 +446,7 @@
     const un = r.unusedRows.length ? `<p class="un">使わなかった根拠: ${r.unusedRows.map(id => nb(M.factText(M.stepOf(plan, id).fact, S.swap))).join('、')}</p>` : '';
     return `<div class="page done-page">${U.topbar('できあがった証明', `<span class="count">${P.id} ${esc(P.title)}</span>${U.guideBtn()}`, { act: 'home', text: 'ホームへ' })}
       <div class="done-b"><section class="card road${U.reduced() ? ' still' : ''}" aria-label="${stateText}"><b class="tagc given">仮定</b><div class="track"><i class="fill"></i>${nos.map((n, i) => `<span class="no ${PN.fig.evClass(n)}" style="left:${(i + 1) * 100 / (nos.length + 1)}%;--d:${Math.round((i + 1) * 900 / (nos.length + 1))}ms"><i>${n}</i></span>`).join('')}<span class="end"><em>？</em>${U.icon('check', 18)}</span></div><b class="tagc goal">結論</b><h2 class="road-t" tabindex="-1" data-fid="done-title">${stateText}</h2></section>
-      ${d.cleared ? `<p class="reach">${U.icon('check', 18)}${d.cleared}コースの目安に届きました</p>` : ''}
+      ${d.clean ? '<p class="reach clean"><i aria-hidden="true">★</i>ヒントなし・ノーミスで完成！</p>' : ''}${d.cleared ? `<p class="reach">${U.icon('check', 18)}${d.cleared}コースの目安に届きました</p>` : ''}
       <div class="done-g"><section class="card d-fig"><div class="figbox">${fig}</div>${cap ? `<div class="fig-f"><small>${cap}</small></div>` : ''}</section><section class="card paper d-proof" aria-label="完成した証明"><div class="rows">${lines.map(l => rowHtml(l, S, false)).join('')}</div></section>
       <section class="card d-side"><h2>使った根拠</h2><div class="uses">${r.dictIds.map(id => `<button type="button" class="btn" data-act="dict-open" data-id="${id}" data-fid="u-${id}">${U.icon(T.DICT_KINDS[M.dict(id).kind].icon, 16)}<span>${esc(M.dict(id).label)}</span>${d.first.includes(id) ? '<em>はじめて</em>' : ''}</button>`).join('')}</div>${grow ? `<h2>自分の伸び</h2>${grow}` : ''}${un}</section></div>
       <section class="card d-next"><span class="lead">${lead}</span>${order.map(b).join('')}</section></div></div>`;
@@ -433,6 +468,7 @@
       case 'dict-open': PN.dict.openOverlay(el.dataset.id, { from: 'problem' }); return true;
       case 'fig': if (V.fig !== v) { V.fig = v; draw(); if (v === 'pair') playPair(); } return true;
       case 'replay': playPair(); return true;
+      case 'see-fig': $('#r-fig').scrollIntoView({ block: 'start', behavior: U.reduced() ? 'auto' : 'smooth' }); return true;
       case 'tri': V.tri = v; draw(); return true;
       case 'row': glowRow([v]); return true;
       case 'item': glowRow(F.lines(V.P, V.S).filter(l => l.dictIds.includes(v)).map(l => l.key)); return true;
@@ -452,5 +488,5 @@
   const busy = () => !!V && !V.done && F.progressed(V.S);
   function close() { if (V) root.clearTimeout(V.timer); X.stop(); V = null; }
 
-  PN.problem = { open, render, mount, act, busy, close, lineHtml, _view: () => V, _cond: condHtml, _fig: figHtml, _proof: proofHtml };
+  PN.problem = { open, render, mount, act, busy, close, lineHtml, stmtHtml, givenNos, _view: () => V, _cond: condHtml, _fig: figHtml, _proof: proofHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

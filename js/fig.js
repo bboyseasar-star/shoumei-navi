@@ -524,6 +524,7 @@
     const glowEls = [].concat(...(o.glow || []).map(e => (e[0] === '△' ? [e[1] + e[2], e[2] + e[3], e[3] + e[1]] : [e])));
     let core = '';
     glowEls.forEach(e => {
+      if (e[0] === '•') { const p = px[e[2]], n = +e[1]; low += `<circle class="glow-v v${n}" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${13 + 7 * n}"/>`; return; } // 対応する頂点。組ごとに、色と大きさを変える
       if (e[0] === '~') { low += lineEl(px[e[1]], px[e[2]], 'glow soft'); return; } // 関わる線は、うすく光らせる
       if (isArc(e)) { const d = circleArc(arcOf(fig, px, e)); low += `<path class="glow glow-arcb" d="${d}"/>`; core += `<path class="glow-arc" d="${d}"/>`; return; }
       const q = geo(px, e);

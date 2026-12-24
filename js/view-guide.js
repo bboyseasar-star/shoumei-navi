@@ -84,7 +84,8 @@
   }
   function mainHtml() {
     const x = example(S.ex), m = meter(), end = full();
-    return `<div class="g-cmp"><div class="card g-prob"><p class="g-stmt">${M.statementParts(P(), false).map(s => nb(s.text)).join('')}</p><div class="g-fig">${figHtml()}</div></div><div class="g-rows">
+    const shown = linesOf('proof').filter((l, i) => i < S.step - 1 && !S.out.includes(i)); // 積んであって、ぬいていない証拠
+    return `<div class="g-cmp"><div class="card g-prob"><p class="g-stmt">${PN.problem.stmtHtml(M.statementParts(P(), false), false, PN.problem.givenNos(P(), plan(), shown), 0)}</p><div class="g-fig">${figHtml()}</div></div><div class="g-rows">
       <div class="g-head"><div><b>数学の証明</b><small>${nb(M.factText(P().conclusion) + ' を示す')}</small></div><div>${U.seg('guide-ex', D.examples.map(e => ({ id: e.id, text: e.tab })), S.ex, 'ふだんの話の例')}<small>${esc(x.title)}</small></div></div>
       ${rows().map((r, k) => rowHtml(r, k, x)).join('')}${footHtml(m)}</div>
       <div class="g-bar card"><p class="g-msg">${esc(S.msg)}</p><button type="button" class="btn${end ? '' : ' primary'}" data-act="${end ? 'guide-again' : 'guide-next'}" data-fid="guide-next">${end ? U.icon('retry', 18) + '最初から' : 'つぎへ'}</button></div></div>`;

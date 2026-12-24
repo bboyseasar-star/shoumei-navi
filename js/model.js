@@ -139,8 +139,16 @@
     });
   }
 
+  /* 証明の行が、問題文のどの仮定（given の番号）から来ているか。仮定でない根拠の行は []。
+   * 仮定と式が同じ文字なら自動でわかる。「垂線をひく」のように文がちがうときは、行に from を書く */
+  function givenOf(P, step) {
+    if (step.from) return step.from;
+    const i = dictsOf(step).includes('hyp') ? P.statement.given.indexOf(factText(step.fact)) : -1;
+    return i < 0 ? [] : [i];
+  }
+
   PN.model = {
-    problems, problem, dict, condOf, planOf, routeOf, stepOf, inScope, factText, reasonLabel, reasonDict, circled,
+    givenOf, problems, problem, dict, condOf, planOf, routeOf, stepOf, inScope, factText, reasonLabel, reasonDict, circled,
     closure, buildLines, closeProof, proofLines, itemsOf, usesItem, problemsUsing, statementParts
   };
 })(typeof window !== 'undefined' ? window : globalThis);

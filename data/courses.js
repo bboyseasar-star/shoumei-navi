@@ -1,13 +1,14 @@
 /*
  * courses.js — 進め方と、内容（コース）の設定。増やすときは、配列に1つ足すだけ
- * who・desc の「|」は、折り返してよい所（言葉の途中で折れないように）。画面には出ない
+ * desc の「|」は、折り返してよい所（言葉の途中で折れないように）。画面には出ない
  */
 (function (root) {
   'use strict';
   const PN = root.PN = root.PN || {};
   /*
    * 進め方。並びは、次の一歩の順（後ろほど先）
-   *   tab: ホームの切りかえに出す、短い名前
+   *   name: 進め方の名前（むずかしさの順。どの画面でも、この名前を使う）　desc: ホームの切りかえの下に出す説明
+   *   hard: まぎらわしい選択肢を1つ足し、手がかりの文を少なくするか
    *   mode: 問題の始めのモード　order: 'star' は★の少ない順、'random' は順不同　stars: 出す★（無ければ全部）
    *   goal: この状態（1 見た／2 ヒントあり／3 えらんでできた）になったら、その問題は後回し
    *   autoHint: まちがえたときに、ヒントを自動で出すか　pickup: 「おすすめ」を付けるコース
@@ -15,16 +16,16 @@
    */
   PN.wayData = [
     {
-      id: 'look', name: 'まずは見てみる', tab: '見てみる', who: 'はじめて・|まだ不安な人に', desc: '証明が|1行ずつ|できていくのを|見ます。', art: 'look',
+      id: 'look', name: '入門', desc: '証明が|1行ずつ|できていくのを|見ます。|はじめて・|まだ不安な人に。', art: 'look',
       mode: 'watch', order: 'star', goal: 1, autoHint: true, suggest: null
     },
     {
-      id: 'make', name: 'いっしょに作る', tab: 'いっしょに|作る', who: '少し|わかってきた人に', desc: '穴をえらんで|証明を作ります。|つまずいたら|ヒントが出ます。', art: 'make',
+      id: 'make', name: '基礎', desc: '穴をえらんで|証明を作ります。|つまずくと、|ヒントが|自動で出ます。', art: 'make',
       mode: 'select', order: 'star', stars: [1, 2], goal: 3, autoHint: true, suggest: { seen: 2, hinted: 1, done: 1 }
     },
     {
-      id: 'try', name: 'チャレンジする', tab: 'チャレンジ', who: '自分の力を|ためしたい人に', desc: 'むずかしめの問題に|取り組みます。|ヒントは、|自分で押したときだけ|出ます。', art: 'try',
-      mode: 'select', order: 'random', stars: [2, 3], goal: 3, autoHint: false, pickup: 'mix', suggest: { done: 3 }
+      id: 'try', name: 'チャレンジ', desc: 'むずかしめの問題に|挑戦。|まぎらわしい|選択肢もふえます。|ヒントは、|自分で|押したときだけ。', art: 'try',
+      mode: 'select', order: 'random', stars: [2, 3], goal: 3, autoHint: false, hard: true, pickup: 'mix', suggest: { done: 3 }
     }
   ];
   PN.courseData = [

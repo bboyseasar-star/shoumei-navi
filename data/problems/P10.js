@@ -48,7 +48,7 @@
     plans: [{
       id: 'p1', tri: { L: 'ABC', R: 'DBA' }, turn: 'mirror',
       steps: [
-        { id: 's1', fact: { kind: 'angle', l: '∠BAC', r: '∠BDA', value: 90 }, reasons: [{ id: 'hyp', text: '仮定より' }], needs: [] },
+        { id: 's1', fact: { kind: 'angle', l: '∠BAC', r: '∠BDA', value: 90 }, reasons: [{ id: 'hyp', text: '仮定より', see: '問題文を、もう一度読もう。「垂線」は、どんな角で交わる線かな？' }], needs: [], from: [0, 1] },
         { id: 's2', fact: { kind: 'angle', l: '∠ABC', r: '∠DBA' }, reasons: [{ id: 'common-angle', text: '共通な角だから' }], needs: [] }
       ],
       routes: [{ id: 'r1', cond: 'sAA', uses: ['s1', 's2'] }],

@@ -166,7 +166,7 @@
       ${body || '<p class="mp-n">つながる線は、ここにはありません。いろいろな証明の中で使います。</p>'}`;
   }
   const guide = o => `<div class="mp-0">${PN.ui.icon('map', 40)}<h2>${PN.ui.phrase('札を押すと、|つながりが|見えます')}</h2>${(o.usedNow || []).length ? '<p>黄色いふちの札が、今回使ったものです。</p>' : ''}
-    ${PN.ui.btn('map-pick', '「二等辺三角形の底角」を見てみる', 'data-id="base-angles"')}</div>`;
+    ${PN.ui.btn('map-pick', '「二等辺三角形の底角」を見る', 'data-id="base-angles"')}</div>`;
 
   /* ---------- 画面 ---------- */
   let ui = null;

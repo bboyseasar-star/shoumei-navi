@@ -129,7 +129,7 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 .ht small{font-size:13px;line-height:17px}.ht:disabled,.ht[data-lock]{color:var(--muted)}.ht[data-lock]{border:1.5px dashed var(--control)}
 /* おすすめの印。切りかえの上のふちに重ねる */
 .rcm{position:absolute;top:-14px;left:50%;transform:translateX(-50%);height:18px;padding:0 8px;border-radius:9px;background:var(--accent);color:var(--ink);font-size:12px;line-height:18px;font-weight:700;font-style:normal;white-space:nowrap}
-.way-d{min-height:44px;margin:8px 0 22px;font-size:15px;line-height:22px;text-align:center}
+.way-d{min-height:44px;margin:8px 0 0;font-size:15px;line-height:22px;text-align:center}.way-n{margin:2px 0 12px;font-size:13px;line-height:18px;color:var(--muted)}
 .hero>.btn.text{margin-top:4px}
 .home-f{flex:none;display:flex;justify-content:center;gap:12px}
 .pcard:hover,.scope-card:hover{transform:translateY(-2px);box-shadow:var(--sh-up)}
@@ -188,6 +188,10 @@ h2[tabindex]:focus-visible,p[tabindex]:focus-visible{outline:none}
 .cond{flex:none;padding:10px 14px 6px}
 .stmt{font-size:16px;line-height:26px}
 .stmt .u-given{color:var(--given)}.stmt .u-goal{color:var(--goal);font-weight:700}
+/* 問題文の番号。場所（gno）は、下線の続きとして初めから空けておく（番号が付いても、字が動かない） */
+.gno{position:relative}.gno::before{content:'\3000\3000\3000';display:inline-block;width:22px;overflow-x:clip;white-space:pre;text-decoration:inherit}
+.gno .no{position:absolute;left:2px;top:50%;margin-top:-9px;height:18px;line-height:18px}.gno .no i{display:block;width:18px;height:18px;font-size:13px;line-height:18px;text-align:center}
+.gno .cur i{box-shadow:0 0 0 3px var(--accent)}
 /* 仮定・結論の見出しは、出る前から場所をとっておく（図の大きさが変わらないように） */
 .c-key{display:flex;justify-content:flex-end;gap:12px;font-size:13px;line-height:20px;height:22px;white-space:nowrap}.c-key i{font-style:normal;font-weight:700}
 .c-key .u-given{color:var(--given)}.c-key .u-goal{color:var(--goal)}
@@ -261,6 +265,13 @@ button.hole:hover{background:var(--primary-soft)}
 .hint-t p{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .hint-t b{margin-right:10px;color:var(--primary-deep);white-space:nowrap}.hint-t b .ic{color:var(--order);vertical-align:-3px;margin-right:4px}
 .hint-t .btn{white-space:normal;text-align:left;font-size:14px;line-height:18px;padding:2px 12px}
+/* 「図の光っている所」の色は、図の光（--glow の .8）と同じに見える色 */
+.hint mark{background:#FFCE5C;color:var(--ink);font-weight:700;border-radius:4px;padding:1px 4px;margin-right:1px;white-space:nowrap}
+.btn.see-fig{display:none}
+/* 条件・理由の一覧（札） */
+.hs{flex:1 1 100%;min-width:0;font-size:14px;line-height:20px}.hs ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hs button{min-height:44px;padding:2px 12px;border:1.5px solid var(--primary-line);border-radius:var(--r-btn);background:var(--primary-soft);color:var(--primary-deep);font-size:14px;line-height:18px;font-weight:700}.hs button:hover{border-color:var(--primary)}
+.hs .sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}.hs .sub li{padding:3px 8px;border-radius:8px;background:var(--primary-soft);line-height:18px}.hs .sub b{display:block;margin:0;font-size:13px;white-space:normal}.hs small{display:block;font-size:13px;color:var(--muted)}
 .hns{display:flex;gap:4px;flex:none}
 .hn{width:44px;height:44px;border-radius:var(--r-btn);background:var(--paper);border:1.5px solid var(--primary);color:var(--primary-deep);font-weight:700;padding:0}
 .hn.now{background:var(--primary);color:#fff}
@@ -314,6 +325,8 @@ button.hole:hover{background:var(--primary-soft)}
 .fig .tint{stroke:none}.fig .edge-only{fill:none}
 .fig .chip rect{fill:#fff;stroke:currentColor;stroke-width:2}.fig .chip-a{color:var(--given)}.fig .chip-b{color:var(--ev2)}.fig .cht{fill:currentColor;font-size:15px;font-weight:700}
 .fig .glow{stroke:var(--glow);stroke-width:14;stroke-linecap:round;opacity:.8;animation:blink 1.2s 3}.fig .glow-fan{fill:var(--glow);opacity:.8;animation:blink 1.2s 3}
+/* 対応する頂点の輪。色のほか、大きさと線の種類でも見分けられる */
+.fig .glow-v{fill:none;stroke-width:6;animation:blink 1.2s 3}.fig .v0{stroke:#FFB400}.fig .v1{stroke:#1E9BD7}.fig .v2{stroke:#D9489B;stroke-dasharray:9 4}
 .fig .glow.soft{stroke-width:10;opacity:.45;animation:none}
 .fig .lead{stroke:currentColor;stroke-width:1.5}.fig .glow-arcb{fill:none}.fig .arc-row{fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round}
 .fig .glow-core{stroke:var(--ink);stroke-width:5;stroke-linecap:round}.fig .glow-arc{fill:none;stroke:var(--ink);stroke-width:5}
@@ -340,6 +353,7 @@ button.hole:hover{background:var(--primary-soft)}
 .road.go .road-t{opacity:1;transition:opacity 300ms 1100ms}
 .road.still *{transition:none!important;animation:none!important}
 .reach{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--good);font-weight:700;font-size:15px;line-height:24px}
+.reach.clean{align-self:center;padding:2px 16px 2px 10px;border-radius:16px;background:var(--accent-soft);border:1.5px solid var(--accent);color:var(--ink)}.reach.clean i{font-style:normal;color:#8A5A00;font-size:18px;animation:pop .3s .6s var(--ease-out) backwards}
 .done-g{flex:0 1 600px;min-height:0;display:grid;grid-template-columns:minmax(0,480fr) minmax(0,540fr) minmax(0,290fr);gap:16px}
 .d-fig{padding:8px;display:flex;flex-direction:column}.d-side{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:15px}
 .d-side h2{font-size:15px;line-height:22px}.d-side .uses{display:grid;gap:8px;margin-bottom:6px}
@@ -533,7 +547,7 @@ button.hole:hover{background:var(--primary-soft)}
 /* ---------- 低い画面 ---------- */
 @media (max-height:719px){
   .home{padding:12px 40px 16px;gap:8px}.home-h h1{font-size:28px}
-  .hero-go{padding:14px 16px 12px}.hero .goal-row{margin:10px 0 24px}.way-d{margin:6px 0 16px}
+  .hero-go{padding:14px 16px 12px}.hero .goal-row{margin:10px 0 24px}.way-d{margin:6px 0 0}.way-n{margin:0 0 8px}
   .pcard{height:108px}.pgrid{gap:10px}.plist{padding-bottom:12px}
   .cond{padding:8px 12px 2px}.stmt{font-size:15px;line-height:23px}
   .road{height:56px}.scope-card{height:164px}.btn.go-b.hey{min-height:46px}.row.cur,.pl.cur{padding-top:5px;padding-bottom:5px}
@@ -559,7 +573,7 @@ button.hole:hover{background:var(--primary-soft)}
   .home .home-bg{display:none}  .pgrid{grid-template-columns:1fr 1fr}.plist{overflow:visible}.filters{padding:6px 12px}
   .prob .top{flex-wrap:wrap}.prob .top h1{order:9;flex-basis:100%}
   .prob-b{display:flex;flex-direction:column;padding:8px 12px 12px}.left{display:contents}
-  .figc{height:min(46vh,360px);flex:none}
+  .figc{height:min(46vh,360px);flex:none;scroll-margin-top:8px}.btn.see-fig{display:inline-flex;background:#FFF3CF;border-color:var(--accent)}
   .right{flex:none;overflow:visible}.right .paper{overflow:visible;min-height:120px}
   .done-g{display:flex;flex-direction:column;flex:none}.done-g>*{flex:none}.d-proof{order:1}.d-fig{order:2;height:300px}.d-side{order:3}.d-next{height:auto;flex-wrap:wrap;padding:12px}.d-next .lead{flex-basis:100%}
   .dict-b{display:block;padding:8px 12px}.dlist{overflow:visible}.drows{overflow:visible}.dpane{display:none}
@@ -568,7 +582,7 @@ button.hole:hover{background:var(--primary-soft)}
   .scope-cards{grid-template-columns:1fr 1fr}.scope-card{height:auto;min-height:132px;gap:6px}
 }
 /* 縦に長いタブレットだけ、図を上に残す。スマートフォンでは、選択肢をかくすので固定しない */
-@media (min-width:601px) and (max-width:900px) and (min-height:800px){.figc{position:sticky;top:0;z-index:5}}
+@media (min-width:601px) and (max-width:900px) and (min-height:800px){.figc{position:sticky;top:0;z-index:5}.btn.see-fig{display:none}}
 @media (max-width:600px){
   .pgrid,.scope-cards,.opts.words,.opts.long{grid-template-columns:minmax(0,1fr)}.tile.math{font-size:16px}
   .right{--pad-paper:12px}.work{margin-left:0}.work-r{flex-wrap:wrap}.work-r .hint-b{margin-left:auto}.sent{flex-basis:100%}.hint{flex-direction:column-reverse;align-items:stretch}
